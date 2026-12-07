@@ -256,6 +256,7 @@
 .hours { border-collapse: collapse; width: 100%; max-width: 360px; font-size: 17px; }
 .hours th, .hours td { padding: 6px 0; text-align: left; font-weight: 500; border-bottom: 1px solid rgba(122, 42, 62, .15); }
 .hours td { text-align: right; font-variant-numeric: tabular-nums; }
+.shift { display: block; white-space: nowrap; }
 .hoursToday th, .hoursToday td { font-weight: 700; color: var(--vino); }
 .socials { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .social {

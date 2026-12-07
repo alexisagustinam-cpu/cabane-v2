@@ -380,15 +380,13 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
                     return (
                       <tr key={d} className={d === today ? s.hoursToday : undefined}>
                         <th scope="row">{DAY_NAMES[d]}</th>
-                        <td>{h ? `${h[0]} a ${h[1]}` : "Cerrado"}</td>
+                        <td>{h && h.length ? h.map(([a, b]) => <span key={a} className={s.shift}>{a} a {b}</span>) : "Cerrado"}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            ) : (
-              <p className={s.visitValue}>Consúltalo en nuestro Instagram.</p>
-            )}
+            ) : null}
           </div>
         </div>
 

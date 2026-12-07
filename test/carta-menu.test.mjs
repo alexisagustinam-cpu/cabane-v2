@@ -61,14 +61,25 @@ test("names and descriptions are tidied for customers", () => {
   assert.equal(cleanDescription("   "), null);
 });
 
-test("open status uses Ecuador time", () => {
-  const hours = { 0: null, 1: ["08:00", "21:00"], 2: ["08:00", "21:00"], 3: ["08:00", "21:00"], 4: ["08:00", "21:00"], 5: ["08:00", "22:00"], 6: ["09:00", "22:00"] };
-  // Lunes 2026-12-07 15:00 UTC = 10:00 en Ecuador
-  assert.deepEqual(openStatus(hours, new Date("2026-12-07T15:00:00Z")), { open: true, text: "Abierto ahora, hasta las 21:00" });
-  // Lunes 07:00 Ecuador
-  assert.equal(openStatus(hours, new Date("2026-12-07T12:00:00Z")).text, "Cerrado, abre hoy a las 08:00");
-  // Sábado 23:00 Ecuador → domingo cerrado → abre el lunes
-  assert.equal(openStatus(hours, new Date("2026-12-13T04:00:00Z")).text, "Cerrado, abre el lunes a las 08:00");
+test("open status uses Ecuador time, with morning and evening shifts", () => {
+  const am = ["08:30", "12:00"], pm = ["16:30", "22:00"];
+  const hours = { 0: [["09:00", "13:00"], ["16:30", "21:00"]], 1: [pm], 2: [pm], 3: [am, pm], 4: [am, pm], 5: [am, pm], 6: [am, ["16:30", "22:30"]] };
+  // Lunes 2026-12-07 15:00 UTC = 10:00 en Ecuador; el lunes abre solo en la tarde
+  assert.equal(openStatus(hours, new Date("2026-12-07T15:00:00Z")).text, "Cerrado, abre hoy a las 16:30");
+  // Lunes 18:00 Ecuador
+  assert.deepEqual(openStatus(hours, new Date("2026-12-07T23:00:00Z")), { open: true, text: "Abierto ahora, hasta las 22:00" });
+  // Miércoles 10:00 Ecuador: turno de la mañana
+  assert.equal(openStatus(hours, new Date("2026-12-09T15:00:00Z")).text, "Abierto ahora, hasta las 12:00");
+  // Miércoles 14:00 Ecuador: entre turnos
+  assert.equal(openStatus(hours, new Date("2026-12-09T19:00:00Z")).text, "Cerrado, abre hoy a las 16:30");
+  // Martes 23:00 Ecuador → abre mañana miércoles en la mañana
+  assert.equal(openStatus(hours, new Date("2026-12-09T04:00:00Z")).text, "Cerrado, abre mañana a las 08:30");
+  // Sin días abiertos
+  assert.equal(openStatus({ 0: null }, new Date("2026-12-07T15:00:00Z")).text, "Cerrado");
+});
+
+test("the menu shows the real hours, not a pointer to Instagram", () => {
+  assert.doesNotMatch(carta, /Consúltalo en nuestro Instagram/);
 });
 
 import { readFileSync } from "node:fs";

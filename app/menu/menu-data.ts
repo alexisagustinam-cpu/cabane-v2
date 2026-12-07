@@ -182,7 +182,9 @@ export const price = (n: number) => `$${n.toFixed(2)}`;
 
 // ── Horario ──────────────────────────────────────────────────────────
 // Días: 0 domingo … 6 sábado. null = cerrado ese día.
-export type WeekHours = Record<number, [string, string] | null>;
+// Turnos de cada día (0 = domingo), en hora de Ecuador. Un día puede tener
+// dos turnos (mañana y tarde); null = cerrado.
+export type WeekHours = Record<number, [string, string][] | null>;
 
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
@@ -194,14 +196,14 @@ export function ecuadorNow(d: Date): { day: number; minutes: number } {
 
 export function openStatus(hours: WeekHours, now: Date): { open: boolean; text: string } {
   const { day, minutes } = ecuadorNow(now);
-  const today = hours[day];
-  if (today && minutes >= toMin(today[0]) && minutes < toMin(today[1])) {
-    return { open: true, text: `Abierto ahora, hasta las ${today[1]}` };
-  }
-  if (today && minutes < toMin(today[0])) return { open: false, text: `Cerrado, abre hoy a las ${today[0]}` };
+  const today = hours[day] || [];
+  const current = today.find(([a, b]) => minutes >= toMin(a) && minutes < toMin(b));
+  if (current) return { open: true, text: `Abierto ahora, hasta las ${current[1]}` };
+  const later = today.find(([a]) => minutes < toMin(a));
+  if (later) return { open: false, text: `Cerrado, abre hoy a las ${later[0]}` };
   for (let i = 1; i <= 7; i++) {
     const d = (day + i) % 7, h = hours[d];
-    if (h) return { open: false, text: `Cerrado, abre ${i === 1 ? "mañana" : `el ${DAY_NAMES[d].toLowerCase()}`} a las ${h[0]}` };
+    if (h && h.length) return { open: false, text: `Cerrado, abre ${i === 1 ? "mañana" : `el ${DAY_NAMES[d].toLowerCase()}`} a las ${h[0][0]}` };
   }
   return { open: false, text: "Cerrado" };
 }
