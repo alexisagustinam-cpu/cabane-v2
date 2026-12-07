@@ -26,6 +26,25 @@ const Ico = {
   star: <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7Z"/></svg>,
 };
 
+// Dibujos de línea por categoría: van en lugar de fotos hasta que se suban
+// las fotos reales de los platos desde Admin.
+const L = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const CAT_ART: Record<string, React.ReactNode> = {
+  "desayunos": <><path {...L} d="M12 30c-3-7 2-14 9-14 4-5 13-5 16 1 6 0 9 7 6 12 2 6-4 11-10 9-4 4-12 4-15-1-5 1-8-3-6-7Z"/><circle {...L} cx="27" cy="27" r="6"/></>,
+  "sanduches": <><path {...L} d="M8 30 24 12l16 18Z"/><path {...L} d="M10 33c5 2 9-2 14 0s9 2 14 0"/><path {...L} d="M8 36h32"/></>,
+  "clasicos": <><path {...L} d="M8 32c0-4 26-18 31-18s3 6 0 8S13 37 10 36s-2-2-2-4Z"/><path {...L} d="m18 27 3-5M24 24l3-5M30 21l3-4"/></>,
+  "para-compartir": <><circle {...L} cx="17" cy="26" r="9"/><circle {...L} cx="32" cy="22" r="9"/><path {...L} d="M13 24h8M28 20h8"/></>,
+  "tablitas": <><rect {...L} x="7" y="16" width="28" height="20" rx="4"/><path {...L} d="M35 26h6"/><circle {...L} cx="16" cy="25" r="3"/><path {...L} d="M22 22h8M22 28h6"/></>,
+  "ensaladas": <><path {...L} d="M7 24h34c0 8-7 14-17 14S7 32 7 24Z"/><path {...L} d="M16 24c-2-6 2-10 7-10-1 5-3 8-7 10ZM26 24c1-5 6-8 10-6-2 4-5 6-10 6Z"/></>,
+  "cafes": <><path {...L} d="M11 20h22v8a10 10 0 0 1-10 10h-2a10 10 0 0 1-10-10Z"/><path {...L} d="M33 22h3a4 4 0 0 1 0 8h-4"/><path {...L} d="M18 9c-2 2 2 4 0 6M24 8c-2 2 2 4 0 6"/></>,
+  "bebidas": <><path {...L} d="M13 16h20l-3 24H16Z"/><path {...L} d="m25 16 5-9h5"/><path {...L} d="M14 24h18"/></>,
+  "postres": <><path {...L} d="M8 32 34 18l6 6v12H8Z"/><path {...L} d="M8 32h32"/><path {...L} d="M34 18c0-3 2-5 4-5"/><circle {...L} cx="38" cy="12" r="2"/></>,
+  "extras": <><path {...L} d="M14 22h20l-3 16H17Z"/><path {...L} d="M17 22l-1-12M21 22V8M25 22l1-13M29 22l2-11"/></>,
+};
+const catArt = (slug: string) => (
+  <svg viewBox="0 0 48 48" aria-hidden="true">{CAT_ART[slug] ?? <circle {...L} cx="24" cy="24" r="12"/>}</svg>
+);
+
 export default function CartaClient({ sections, info }: { sections: MenuSection[]; info: Info }) {
   const [active, setActive] = useState(sections[0]?.slug ?? "");
   const [query, setQuery] = useState("");
@@ -143,7 +162,7 @@ export default function CartaClient({ sections, info }: { sections: MenuSection[
   }
   function closeSearch() { setQuery(""); setSearching(false); }
 
-  const photoSections = sections.filter(sec => sec.image);
+  const tileSections = sections.filter(sec => sec.slug !== "extras");
   const total = sections.reduce((n, sec) => n + sec.items.length, 0);
   const mapsHref = info.mapsUrl || (info.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Cabane Sandwiches ${info.address} ${info.city}`)}` : null);
   const waHref = info.whatsapp ? `https://wa.me/${info.whatsapp}` : null;
@@ -175,14 +194,16 @@ export default function CartaClient({ sections, info }: { sections: MenuSection[
         </div>
       </header>
 
-      {/* ── VITRINA: una foto por categoría ─────────────── */}
-      {photoSections.length > 0 && (
+      {/* ── VITRINA: una tarjeta por categoría ──────────── */}
+      {tileSections.length > 0 && (
         <section className={s.showcase} aria-label="Categorías">
           <h2 className={s.sectionTitle}>¿Qué se te antoja?</h2>
           <div className={s.showcaseRow}>
-            {photoSections.map(sec => (
-              <button key={sec.slug} className={s.tile} onClick={() => goTo(sec.slug)}>
-                <Image src={sec.image!} alt="" fill sizes="(max-width: 700px) 42vw, 220px" className={s.tileImg} />
+            {tileSections.map(sec => (
+              <button key={sec.slug} className={`${s.tile} ${sec.image ? "" : s.tileArt}`} onClick={() => goTo(sec.slug)}>
+                {sec.image
+                  ? <Image src={sec.image} alt="" fill sizes="(max-width: 700px) 42vw, 220px" className={s.tileImg} />
+                  : <span className={s.tileIcon}>{catArt(sec.slug)}</span>}
                 <span className={s.tileText}>
                   <strong>{sec.name}</strong>
                   <small>{sec.items.length} {sec.items.length === 1 ? "opción" : "opciones"}</small>
@@ -243,6 +264,12 @@ export default function CartaClient({ sections, info }: { sections: MenuSection[
                   <span>{sec.items.length} {sec.items.length === 1 ? "opción" : "opciones"}</span>
                 </div>
               </div>
+            ) : sec.slug !== "extras" ? (
+              <div className={s.catBand}>
+                <span className={s.catBandIcon}>{catArt(sec.slug)}</span>
+                <h2>{sec.name}</h2>
+                <span>{sec.items.length} {sec.items.length === 1 ? "opción" : "opciones"}</span>
+              </div>
             ) : (
               <div className={s.catPlain}>
                 <h2>{sec.name}</h2>
@@ -250,10 +277,9 @@ export default function CartaClient({ sections, info }: { sections: MenuSection[
               </div>
             )}
 
-            <ul className={`${s.items} ${sec.image ? "" : s.itemsCompact}`}>
+            <ul className={`${s.items} ${sec.slug === "extras" ? s.itemsCompact : ""}`}>
               {sec.items.map(item => (
-                <li key={item.id} className={`${s.item} ${item.featured ? s.itemFeatured : ""}`}>
-                  {item.featured && <span className={s.badge}>La de la foto</span>}
+                <li key={item.id} className={s.item}>
                   {(() => {
                     const line = (
                       <span className={s.itemLine}>

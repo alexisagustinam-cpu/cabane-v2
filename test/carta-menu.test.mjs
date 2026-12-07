@@ -31,11 +31,11 @@ test("a product loaded twice shows once, with the newest price", () => {
   assert.equal(menu[0].items[0].price, 4.75);
 });
 
-test("the dish shown in the category photo goes first and is marked", () => {
-  const menu = buildMenu([P("Clásico", "Sánduches", 5.5), P("El de la Casa", "Sánduches", 7)]);
-  assert.equal(menu[0].items[0].name, "El de la Casa");
-  assert.equal(menu[0].items[0].featured, true);
-  assert.equal(menu[0].image, "/menu-cat-sanduches.jpg");
+test("no demo photos: dishes go in alphabetical order and categories have no photo", () => {
+  const menu = buildMenu([P("El de la Casa", "Sánduches", 7), P("Clásico", "Sánduches", 5.5)]);
+  assert.deepEqual(menu[0].items.map(i => i.name), ["Clásico", "El de la Casa"]);
+  assert.equal(menu[0].image, null);
+  assert.doesNotMatch(carta, /La de la foto/);
 });
 
 test("names and descriptions are tidied for customers", () => {

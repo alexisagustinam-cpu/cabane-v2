@@ -13,24 +13,14 @@ export interface RawProduct {
 }
 export interface RecipeLine { product_id: string; ingredient_id: string }
 export interface Ingredient { id: string; name: string }
-export interface MenuItem { id: string; name: string; price: number; description: string | null; ingredients: string[]; featured: boolean }
+export interface MenuItem { id: string; name: string; price: number; description: string | null; ingredients: string[] }
 export interface MenuSection { name: string; slug: string; image: string | null; items: MenuItem[] }
 
 // Orden de respaldo cuando no se puede leer la tabla categories.
 export const FALLBACK_ORDER = ["Desayunos", "Sánduches", "Clásicos", "Para Compartir", "Tablitas", "Ensaladas", "Cafés", "Bebidas", "Postres", "Extras"];
 
-// Foto por categoría y el plato que esa foto muestra (va destacado).
-export const CATEGORY_MEDIA: Record<string, { image: string; anchor: string }> = {
-  "Sánduches": { image: "/menu-cat-sanduches.jpg", anchor: "El de la Casa" },
-  "Desayunos": { image: "/menu-cat-desayunos.jpg", anchor: "Campestre" },
-  "Clásicos": { image: "/menu-cat-clasicos.jpg", anchor: "Chori-Lomo Cabane" },
-  "Ensaladas": { image: "/menu-cat-ensaladas.jpg", anchor: "Cabane Salad" },
-  "Tablitas": { image: "/menu-cat-tablitas.jpg", anchor: "Blita Cabane" },
-  "Para Compartir": { image: "/menu-cat-compartir.jpg", anchor: "Mixta" },
-  "Bebidas": { image: "/menu-cat-bebidas.jpg", anchor: "Mojito" },
-  "Cafés": { image: "/menu-cat-cafes.jpg", anchor: "Latte Ferrero Rocher" },
-  "Postres": { image: "/menu-cat-postres.jpg", anchor: "Chesscake Avellana y Ferrero Rocher" },
-};
+// Fotos: las de prueba no mostraban los platos reales, así que la carta va
+// sin fotos hasta que se suban las reales desde Admin (image queda en null).
 
 // Cargos internos del sistema de pedidos que el cliente no pide de la carta.
 const HIDDEN = new Set(["llevar"]);
@@ -152,7 +142,6 @@ export function buildMenu(products: RawProduct[], categoryOrder: string[] = [], 
   ];
 
   return order.map(cat => {
-    const media = CATEGORY_MEDIA[cat];
     const items = list
       .filter(p => p.category === cat)
       .map(p => {
@@ -163,11 +152,10 @@ export function buildMenu(products: RawProduct[], categoryOrder: string[] = [], 
           price: Number(p.price),
           description: cleanDescription(p.description),
           ingredients: usefulIngredients(name, sortIngredients(recipeOf.get(p.id) || [])),
-          featured: !!media && key(p.name) === key(media.anchor),
         };
       })
-      .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "es"));
-    return { name: cat, slug: slugify(cat), image: media?.image ?? null, items };
+      .sort((a, b) => a.name.localeCompare(b.name, "es"));
+    return { name: cat, slug: slugify(cat), image: null, items };
   }).filter(s => s.items.length);
 }
 
