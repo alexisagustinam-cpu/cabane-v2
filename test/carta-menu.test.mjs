@@ -31,11 +31,20 @@ test("a product loaded twice shows once, with the newest price", () => {
   assert.equal(menu[0].items[0].price, 4.75);
 });
 
-test("no demo photos: dishes go in alphabetical order and categories have no photo", () => {
-  const menu = buildMenu([P("El de la Casa", "Sánduches", 7), P("Clásico", "Sánduches", 5.5)]);
+test("categories use the logo-style drawing, or the image uploaded in Admin", () => {
+  const menu = buildMenu([P("El de la Casa", "Sánduches", 7), P("Clásico", "Sánduches", 5.5), P("Latte", "Cafés", 3)],
+    [{ name: "Sánduches" }, { name: "Cafés", menu_image: "https://x.supabase.co/storage/v1/object/public/carta/c.png" }]);
   assert.deepEqual(menu[0].items.map(i => i.name), ["Clásico", "El de la Casa"]);
-  assert.equal(menu[0].image, null);
+  assert.equal(menu[0].image, "/menu-figura.png");
+  assert.equal(menu[1].image, "https://x.supabase.co/storage/v1/object/public/carta/c.png");
+  assert.equal(buildMenu([P("Latte", "Cafés", 3)])[0].image, "/carta-cat-cafes.png");
   assert.doesNotMatch(carta, /La de la foto/);
+});
+
+test("a dish turned off in Admin → Carta does not show; its photo does", () => {
+  const menu = buildMenu([P("Clásico", "Sánduches", 5.5, { menu_visible: false }), P("Chori", "Sánduches", 6.5, { menu_image: "/f.jpg" })]);
+  assert.deepEqual(menu[0].items.map(i => i.name), ["Chori"]);
+  assert.equal(menu[0].items[0].image, "/f.jpg");
 });
 
 test("names and descriptions are tidied for customers", () => {

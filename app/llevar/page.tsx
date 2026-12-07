@@ -1,0 +1,27 @@
+// La misma carta, con carrito: para pedir y pasar a retirar. Este es el
+// enlace que va en Instagram, WhatsApp y Google. Los pedidos entran a
+// cocina y barra como "Para llevar" y se pagan al retirar.
+import type { Metadata, Viewport } from "next";
+import CartaClient from "../menu/CartaClient";
+import { loadCarta } from "../menu/load";
+import { INFO } from "../menu/info";
+import { display, text } from "../menu/fonts";
+
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "Pide para llevar · Cabane Sandwiches",
+  description: "Arma tu pedido de Cabane Sandwiches en Ibarra y pásalo a retirar. Pagas al retirar.",
+  openGraph: { title: "Pide para llevar · Cabane Sandwiches", images: ["/logo.jpg"] },
+};
+
+export const viewport: Viewport = { themeColor: "#DBC9B1" };
+
+export default async function LlevarPage() {
+  const { sections, takeaway } = await loadCarta();
+  return (
+    <div className={`${display.variable} ${text.variable}`}>
+      <CartaClient sections={sections} info={INFO} takeaway={takeaway} />
+    </div>
+  );
+}

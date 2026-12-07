@@ -10,17 +10,26 @@ export interface RawProduct {
   price: number;
   description: string | null;
   created_at?: string | null;
+  menu_visible?: boolean | null; // false = no sale en la carta (Admin → Carta)
+  menu_image?: string | null;
 }
+export interface RawCategory { name: string; sort?: number | null; menu_image?: string | null }
 export interface RecipeLine { product_id: string; ingredient_id: string }
 export interface Ingredient { id: string; name: string }
-export interface MenuItem { id: string; name: string; price: number; description: string | null; ingredients: string[] }
-export interface MenuSection { name: string; slug: string; image: string | null; items: MenuItem[] }
+export interface MenuItem { id: string; name: string; price: number; description: string | null; ingredients: string[]; image: string | null }
+export interface MenuSection { name: string; slug: string; image: string; items: MenuItem[] }
 
 // Orden de respaldo cuando no se puede leer la tabla categories.
 export const FALLBACK_ORDER = ["Desayunos", "Sánduches", "Clásicos", "Para Compartir", "Tablitas", "Ensaladas", "Cafés", "Bebidas", "Postres", "Extras"];
 
-// Fotos: las de prueba no mostraban los platos reales, así que la carta va
-// sin fotos hasta que se suban las reales desde Admin (image queda en null).
+// Dibujo de cada categoría, con la chica del logo. Las que aún no tienen
+// dibujo propio usan el logo. Desde Admin → Carta se cambia por otra imagen.
+export const CATEGORY_ART: Record<string, string> = {
+  "Cafés": "/carta-cat-cafes.png",
+  "Clásicos": "/carta-cat-clasicos.png",
+  "Para Compartir": "/carta-cat-para-compartir.png",
+};
+export const LOGO_ART = "/menu-figura.png";
 
 // Cargos internos del sistema de pedidos que el cliente no pide de la carta.
 const HIDDEN = new Set(["llevar"]);
@@ -114,7 +123,10 @@ export function slugify(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-export function buildMenu(products: RawProduct[], categoryOrder: string[] = [], recipes: RecipeLine[] = [], ingredients: Ingredient[] = []): MenuSection[] {
+export function buildMenu(products: RawProduct[], categories: (string | RawCategory)[] = [], recipes: RecipeLine[] = [], ingredients: Ingredient[] = []): MenuSection[] {
+  const cats = categories.map(c => typeof c === "string" ? { name: c } as RawCategory : c);
+  const categoryOrder = cats.map(c => c.name);
+  const catImage = new Map(cats.filter(c => c.menu_image).map(c => [c.name, c.menu_image as string]));
   const ingName = new Map(ingredients.map(i => [i.id, ingredientName(i.name)]));
   const recipeOf = new Map<string, string[]>();
   for (const r of recipes) {
@@ -126,7 +138,7 @@ export function buildMenu(products: RawProduct[], categoryOrder: string[] = [], 
   // Un mismo nombre cargado dos veces: queda el más reciente.
   const byName = new Map<string, RawProduct>();
   for (const p of products) {
-    if (HIDDEN.has(key(p.name))) continue;
+    if (HIDDEN.has(key(p.name)) || p.menu_visible === false) continue;
     const k = `${p.category}::${key(p.name)}`;
     const prev = byName.get(k);
     if (!prev || (p.created_at || "") > (prev.created_at || "")) byName.set(k, p);
@@ -152,10 +164,11 @@ export function buildMenu(products: RawProduct[], categoryOrder: string[] = [], 
           price: Number(p.price),
           description: cleanDescription(p.description),
           ingredients: usefulIngredients(name, sortIngredients(recipeOf.get(p.id) || [])),
+          image: p.menu_image || null,
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
-    return { name: cat, slug: slugify(cat), image: null, items };
+    return { name: cat, slug: slugify(cat), image: catImage.get(cat) || CATEGORY_ART[cat] || LOGO_ART, items };
   }).filter(s => s.items.length);
 }
 

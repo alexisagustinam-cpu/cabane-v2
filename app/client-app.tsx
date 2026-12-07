@@ -17,6 +17,7 @@ import { DEMO_READY_EVENT, demoDeleteOrders, isDemoEnabled, resetDemo, setDemoEn
 import { TemaHero, TemaIcon, TemaParticles, temaBurst, useTema } from "./tema/tema";
 import { IconTrash, IconSound, IconReceipt, IconRefresh, IconBell, IconBack, IconSearch, IconInfo, IconChart, IconList, IconWallet, IconTag, IconNote, IconBox, IconFlame, IconUsers, IconSettings, IconDownload, IconCheck, IconPlus, IconMinus, IconLogout, IconClock, IconSun, IconShare, IconCup, IconGrid, IconMove, IconSplit, IconClose, IconSwap, IconMoon, IconQr } from "./ui/icons";
 import { MenuQr } from "./ui/MenuQr";
+import { AdminCarta } from "./ui/AdminCarta";
 
 let _db: ReturnType<typeof createClient> | null = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -308,7 +309,7 @@ export default function App() {
   const [adminStats, setAdminStats] = useState<AdminStats|null>(null);
   const [selectedReportCategory, setSelectedReportCategory] = useState<string|null>(null);
   const [adminProducts, setAdminProducts] = useState<Product[]>([]);
-  const [adminSection, setAdminSection] = useState<"stats"|"times"|"products"|"notes"|"inventory"|"users"|"waste"|"expenses"|"history"|"config">("stats");
+  const [adminSection, setAdminSection] = useState<"stats"|"times"|"products"|"carta"|"notes"|"inventory"|"users"|"waste"|"expenses"|"history"|"config">("stats");
   // Admin → Tiempos (Fase 20): horas de cocina/barra del período y del período anterior.
   const [prepData, setPrepData] = useState<{rows:PrepRow[]; prevRows:PrepRow[]; missing:boolean; since:string|null}|null>(null);
   const [prepLoading, setPrepLoading] = useState(false);
@@ -3165,6 +3166,7 @@ export default function App() {
                 {key:"history",label:"Pedidos",icon:<IconList size={17}/>},
                 {key:"expenses",label:"Gastos",icon:<IconWallet size={17}/>},
                 {key:"products",label:"Productos",icon:<IconTag size={17}/>},
+                {key:"carta",label:"Carta",icon:<IconQr size={17}/>},
                 {key:"notes",label:"Notas",icon:<IconNote size={17}/>},
                 {key:"inventory",label:"Inventario",icon:<IconBox size={17}/>},
                 {key:"waste",label:"Mermas",icon:<IconFlame size={17}/>},
@@ -3468,6 +3470,8 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {adminSection==="carta" && <AdminCarta db={getDB()} adminFetch={adminFetch}/>}
 
           {adminSection==="products" && (
             <div className="admin-2col">
