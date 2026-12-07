@@ -47,3 +47,4 @@ export const IconMove = make(<><path d="M5 9l-3 3 3 3M19 9l3 3-3 3M2 12h20" /></
 export const IconSplit = make(<><path d="M12 3v18" /><path d="M5 7h4M5 12h4M15 12h4M15 17h4" /></>);
 export const IconSwap = make(<><path d="M7 4 3 8l4 4" /><path d="M3 8h13a4 4 0 0 1 4 4" /><path d="m17 20 4-4-4-4" /><path d="M21 16H8a4 4 0 0 1-4-4" /></>);
 export const IconMoon = make(<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />);
+export const IconQr = make(<><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 14h2M14 18v2M17 17v3h3v-2" /></>);

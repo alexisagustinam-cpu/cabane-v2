@@ -68,8 +68,8 @@ test("the obsolete double-charge migration is flagged so nobody reruns it", () =
 });
 
 test("copy uses Ecuadorian Spanish, not Argentine voseo", () => {
-  const menu = readFileSync(new URL("../app/menu/MenuClient.tsx", import.meta.url), "utf8");
-  for (const word of ["Activá", "Anotá", "Elegí", "Podés", "Completá", "Seleccioná", "Deslizá", "usá"]) {
+  const menu = readFileSync(new URL("../app/menu/CartaClient.tsx", import.meta.url), "utf8");
+  for (const word of ["Activá", "Anotá", "Elegí", "Podés", "Completá", "Seleccioná", "Deslizá", "usá", "Explorá", "Conocé", "conocé", "encontrá", "Visitanos", "disfrutá", "Consultá", "Solicitá", "Escaneá"]) {
     assert.ok(!client.includes(word) && !menu.includes(word), word);
   }
 });

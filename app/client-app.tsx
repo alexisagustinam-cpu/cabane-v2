@@ -15,7 +15,8 @@ import { Switch } from "./ui/Switch";
 import { summarize, seriesBy, fmtMin, GREEN_MAX, ORANGE_MAX, FORGOTTEN_MIN, type PrepRow } from "./ui/prep-times";
 import { DEMO_READY_EVENT, demoDeleteOrders, isDemoEnabled, resetDemo, setDemoEnabled } from "./ui/demo-store";
 import { TemaHero, TemaIcon, TemaParticles, temaBurst, useTema } from "./tema/tema";
-import { IconTrash, IconSound, IconReceipt, IconRefresh, IconBell, IconBack, IconSearch, IconInfo, IconChart, IconList, IconWallet, IconTag, IconNote, IconBox, IconFlame, IconUsers, IconSettings, IconDownload, IconCheck, IconPlus, IconMinus, IconLogout, IconClock, IconSun, IconShare, IconCup, IconGrid, IconMove, IconSplit, IconClose, IconSwap, IconMoon } from "./ui/icons";
+import { IconTrash, IconSound, IconReceipt, IconRefresh, IconBell, IconBack, IconSearch, IconInfo, IconChart, IconList, IconWallet, IconTag, IconNote, IconBox, IconFlame, IconUsers, IconSettings, IconDownload, IconCheck, IconPlus, IconMinus, IconLogout, IconClock, IconSun, IconShare, IconCup, IconGrid, IconMove, IconSplit, IconClose, IconSwap, IconMoon, IconQr } from "./ui/icons";
+import { MenuQr } from "./ui/MenuQr";
 
 let _db: ReturnType<typeof createClient> | null = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -280,6 +281,7 @@ export default function App() {
   const [cart, setCart] = useState<Record<string,CartItem>>({});
   const [mesa, setMesa] = useState(MESAS[0]);
   const [showMesaPreview, setShowMesaPreview] = useState(false);
+  const [showMenuQr, setShowMenuQr] = useState(false);
   const [cat, setCat] = useState("");
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState(false);
@@ -2432,7 +2434,10 @@ export default function App() {
                 {(()=>{ const busy = mesasList.filter(m=>mesaOrdersOf(wOrders,m).length).length; return `${busy} ocupada${busy===1?"":"s"} · ${mesasList.length-busy} libre${mesasList.length-busy===1?"":"s"}`; })()}
               </p>
             </div>
-            <button onClick={()=>{haptic();loadWaiterOrders();toast("Mesas actualizadas","info");}} aria-label="Actualizar mesas" style={{...btn(CREAM2,DARK),height:44,padding:"0 14px",fontSize:14,gap:6}}><IconRefresh size={17}/><span className="hide-xs">Actualizar</span></button>
+            <div style={{display:"flex",gap:8}}>
+              <button onClick={()=>{haptic();setShowMenuQr(true);}} aria-label="Mostrar QR del menú" style={{...btn(DARK,"#F3E6D3"),height:44,padding:"0 14px",fontSize:14,gap:6}}><IconQr size={18}/><span className="hide-xs">QR menú</span></button>
+              <button onClick={()=>{haptic();loadWaiterOrders();toast("Mesas actualizadas","info");}} aria-label="Actualizar mesas" style={{...btn(CREAM2,DARK),height:44,padding:"0 14px",fontSize:14,gap:6}}><IconRefresh size={17}/><span className="hide-xs">Actualizar</span></button>
+            </div>
           </div>
 
 
@@ -3484,7 +3489,7 @@ export default function App() {
                   style={{width:"100%",padding:"12px 14px",borderRadius:10,border:`1.5px solid ${BORDER}`,fontSize:14,fontWeight:600,fontFamily:FONT,color:DARK,background:CARD,outline:"none",marginBottom:10}}>
                   {catList.map(c=><option key={c} value={c}>{c}</option>)}
                 </select>
-                <textarea placeholder="Descripción (opcional) — ej: Pan artesanal, pollo a la plancha, queso gouda, lechuga y tomate"
+                <textarea placeholder="Qué lleva (sale en la carta del cliente) — ej: Pan artesanal, pollo a la plancha, queso gouda, lechuga y tomate"
                   value={newProd.description} onChange={e=>setNewProd(p=>({...p,description:e.target.value}))}
                   rows={2} style={{width:"100%",padding:"12px 14px",borderRadius:10,border:`1.5px solid ${BORDER}`,
                     fontSize:13,fontWeight:600,fontFamily:FONT,color:DARK,background:CARD,outline:"none",marginBottom:10,resize:"vertical" as const}}/>
@@ -4560,6 +4565,9 @@ export default function App() {
 
       </div>
 
+      {/* ── QR DEL MENÚ (lo muestra el mesero al cliente) ──────── */}
+      {showMenuQr && <MenuQr onClose={()=>setShowMenuQr(false)}/>}
+
       {/* ── MODAL CONFIRMACIÓN ─────────────────────────────────── */}
       {confirmDialog && (
         <Sheet variant="dialog" maxWidth={360} label="Confirmar" onClose={()=>setConfirmDialog(null)}
@@ -5292,8 +5300,8 @@ export default function App() {
                     </select>
                   </div>
                 </div>
-                {lbl("Descripción (opcional)")}
-                <textarea rows={3} value={editProd.description} onChange={e=>setEditProd(ep=>ep?{...ep,description:e.target.value}:ep)}
+                {lbl("Qué lleva (sale en la carta del cliente)")}
+                <textarea rows={3} placeholder="Ej: Pan artesanal, pollo a la plancha, queso gouda, lechuga y tomate" value={editProd.description} onChange={e=>setEditProd(ep=>ep?{...ep,description:e.target.value}:ep)}
                   style={{...field,height:"auto",padding:"12px 14px",resize:"vertical" as const}}/>
               </>
             );

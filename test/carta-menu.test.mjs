@@ -1,0 +1,105 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildMenu, displayName, cleanDescription, openStatus, price, joinEs, ingredientName, usefulIngredients } from "../app/menu/menu-data.ts";
+
+const P = (name, category, p, extra = {}) => ({ id: name + category + p, name, category, price: p, description: null, ...extra });
+
+test("the menu hides internal charges and keeps Extras last", () => {
+  const menu = buildMenu([P("llevar", "Sánduches", 0.25), P("Papas", "Extras", 2.5), P("Clásico", "Sánduches", 5.5), P("Mojito", "Bebidas", 5.5)]);
+  assert.deepEqual(menu.map(s => s.name), ["Sánduches", "Bebidas", "Extras"]);
+  assert.ok(!menu[0].items.some(i => i.name.toLowerCase() === "llevar"));
+});
+
+test("the menu follows the category order from the database", () => {
+  const menu = buildMenu([P("Mojito", "Bebidas", 5.5), P("Clásico", "Sánduches", 5.5)], ["Bebidas", "Sánduches"]);
+  assert.deepEqual(menu.map(s => s.name), ["Bebidas", "Sánduches"]);
+});
+
+test("prices come straight from the products table", () => {
+  const menu = buildMenu([P("El de la Casa", "Sánduches", 7.25)]);
+  assert.equal(menu[0].items[0].price, 7.25);
+  assert.equal(price(7.25), "$7.25");
+  assert.equal(price(5), "$5.00");
+});
+
+test("a product loaded twice shows once, with the newest price", () => {
+  const menu = buildMenu([
+    P("Pistacho latte", "Cafés", 4.5, { id: "a", created_at: "2026-01-01" }),
+    P("Pistacho latte", "Cafés", 4.75, { id: "b", created_at: "2026-05-01" }),
+  ]);
+  assert.equal(menu[0].items.length, 1);
+  assert.equal(menu[0].items[0].price, 4.75);
+});
+
+test("the dish shown in the category photo goes first and is marked", () => {
+  const menu = buildMenu([P("Clásico", "Sánduches", 5.5), P("El de la Casa", "Sánduches", 7)]);
+  assert.equal(menu[0].items[0].name, "El de la Casa");
+  assert.equal(menu[0].items[0].featured, true);
+  assert.equal(menu[0].image, "/menu-cat-sanduches.jpg");
+});
+
+test("names and descriptions are tidied for customers", () => {
+  assert.equal(displayName("chesscake rafaelo"), "Cheesecake Raffaello");
+  assert.equal(displayName("  matcha   latte "), "Matcha latte");
+  assert.equal(cleanDescription("elegir 4 ingredientes cebolla, champis, jamon "), "Elegir 4 ingredientes cebolla, champiñones, jamón.");
+  assert.equal(cleanDescription("   "), null);
+});
+
+test("open status uses Ecuador time", () => {
+  const hours = { 0: null, 1: ["08:00", "21:00"], 2: ["08:00", "21:00"], 3: ["08:00", "21:00"], 4: ["08:00", "21:00"], 5: ["08:00", "22:00"], 6: ["09:00", "22:00"] };
+  // Lunes 2026-12-07 15:00 UTC = 10:00 en Ecuador
+  assert.deepEqual(openStatus(hours, new Date("2026-12-07T15:00:00Z")), { open: true, text: "Abierto ahora, hasta las 21:00" });
+  // Lunes 07:00 Ecuador
+  assert.equal(openStatus(hours, new Date("2026-12-07T12:00:00Z")).text, "Cerrado, abre hoy a las 08:00");
+  // Sábado 23:00 Ecuador → domingo cerrado → abre el lunes
+  assert.equal(openStatus(hours, new Date("2026-12-13T04:00:00Z")).text, "Cerrado, abre el lunes a las 08:00");
+});
+
+import { readFileSync } from "node:fs";
+const carta = readFileSync(new URL("../app/menu/CartaClient.tsx", import.meta.url), "utf8");
+const admin = readFileSync(new URL("../app/client-app.tsx", import.meta.url), "utf8");
+
+test("each dish with a recipe or description opens to show what it has", () => {
+  assert.match(carta, /aria-expanded=\{open\}/);
+  assert.match(carta, /Ver qué lleva/);
+  assert.match(carta, /Ingredientes principales:/);
+  // sin receta ni descripción no hay pestaña ni mensaje de relleno
+  assert.match(carta, /if \(!hasDetail\(item\)\) return <h3 className=\{s\.itemHead\}>\{line\}<\/h3>;/);
+  assert.doesNotMatch(carta, /Pregúntale al mesero/);
+  // buscar un ingrediente abre los platos que lo llevan
+  assert.match(carta, /\(!!q && norm\(detailText\(item\)\)\.includes\(q\)\)/);
+});
+
+test("ingredients come from the same recipes the inventory uses", () => {
+  const menu = buildMenu(
+    [P("Sánduche Especial", "Sánduches", 5.5, { id: "p1" }), P("Chori", "Sánduches", 6.5, { id: "p2" })],
+    [],
+    [{ product_id: "p1", ingredient_id: "i1" }, { product_id: "p1", ingredient_id: "i2" }, { product_id: "p1", ingredient_id: "i3" }, { product_id: "p1", ingredient_id: "i4" }],
+    [{ id: "i1", name: "Tomate" }, { id: "i2", name: "Queso mozzarella" }, { id: "i3", name: "Jamón de espalda " }, { id: "i4", name: "Lechuga" }],
+  );
+  const especial = menu[0].items.find(i => i.name === "Sánduche Especial");
+  assert.deepEqual(especial.ingredients, ["jamón de espalda", "queso mozzarella", "lechuga", "tomate"]);
+  assert.equal(joinEs(especial.ingredients), "jamón de espalda, queso mozzarella, lechuga y tomate");
+  assert.deepEqual(menu[0].items.find(i => i.name === "Chori").ingredients, []);
+});
+
+test("inventory names are written for customers", () => {
+  assert.equal(ingredientName("Nutrella"), "Nutella");
+  assert.equal(ingredientName("Mezcla cheesecake"), "cheesecake");
+  assert.equal(ingredientName("Cerveza Stella"), "Cerveza Stella");
+});
+
+test("Admin tells that the description is what the customer reads in the menu", () => {
+  assert.match(admin, /Qué lleva \(sale en la carta del cliente\)/);
+});
+
+test("a recipe that only repeats the dish name is not shown", () => {
+  assert.deepEqual(usefulIngredients("Cerveza Club", ["Cerveza Club"]), []);
+  assert.deepEqual(usefulIngredients("Gaseosa", ["cola"]), []);
+  assert.deepEqual(usefulIngredients("Mojito", ["ron"]), []);
+  assert.deepEqual(usefulIngredients("Cheesecake de arándanos", ["cheesecake", "arándanos"]), []);
+  assert.deepEqual(usefulIngredients("Cheesecake de avellana y Ferrero Rocher", ["cheesecake", "avellanas"]), []);
+  assert.deepEqual(usefulIngredients("Cuba Libre", ["ron", "cola"]), ["ron", "cola"]);
+  assert.deepEqual(usefulIngredients("Pollo a la Plancha", ["pollo a la plancha", "lechuga", "tomate"]), ["pollo a la plancha", "lechuga", "tomate"]);
+  assert.deepEqual(usefulIngredients("Copa tres leches", ["tres leches", "crema batida"]), ["tres leches", "crema batida"]);
+});
