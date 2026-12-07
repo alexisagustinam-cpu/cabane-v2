@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMenu, displayName, cleanDescription, openStatus, price, joinEs, ingredientName, usefulIngredients } from "../app/menu/menu-data.ts";
+import { existsSync } from "node:fs";
+import { buildMenu, displayName, cleanDescription, openStatus, price, joinEs, ingredientName, usefulIngredients, CATEGORY_ART, FALLBACK_ORDER } from "../app/menu/menu-data.ts";
 
 const P = (name, category, p, extra = {}) => ({ id: name + category + p, name, category, price: p, description: null, ...extra });
 
@@ -35,9 +36,15 @@ test("categories use the logo-style drawing, or the image uploaded in Admin", ()
   const menu = buildMenu([P("El de la Casa", "Sánduches", 7), P("Clásico", "Sánduches", 5.5), P("Latte", "Cafés", 3)],
     [{ name: "Sánduches" }, { name: "Cafés", menu_image: "https://x.supabase.co/storage/v1/object/public/carta/c.png" }]);
   assert.deepEqual(menu[0].items.map(i => i.name), ["Clásico", "El de la Casa"]);
-  assert.equal(menu[0].image, "/menu-figura.png");
+  assert.equal(menu[0].image, "/carta-cat-sanduches.png");
   assert.equal(menu[1].image, "https://x.supabase.co/storage/v1/object/public/carta/c.png");
   assert.equal(buildMenu([P("Latte", "Cafés", 3)])[0].image, "/carta-cat-cafes.png");
+  assert.equal(buildMenu([P("Algo", "Categoría nueva", 3)])[0].image, "/menu-figura.png");
+  for (const cat of FALLBACK_ORDER.filter(c => c !== "Extras")) {
+    assert.ok(CATEGORY_ART[cat], `falta el dibujo de ${cat}`);
+    assert.ok(existsSync(new URL(`../public${CATEGORY_ART[cat]}`, import.meta.url)), `no existe ${CATEGORY_ART[cat]}`);
+  }
+  assert.equal(new Set(Object.values(CATEGORY_ART)).size, Object.keys(CATEGORY_ART).length);
   assert.doesNotMatch(carta, /La de la foto/);
 });
 

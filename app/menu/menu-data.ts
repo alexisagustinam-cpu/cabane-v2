@@ -22,12 +22,18 @@ export interface MenuSection { name: string; slug: string; image: string; items:
 // Orden de respaldo cuando no se puede leer la tabla categories.
 export const FALLBACK_ORDER = ["Desayunos", "Sánduches", "Clásicos", "Para Compartir", "Tablitas", "Ensaladas", "Cafés", "Bebidas", "Postres", "Extras"];
 
-// Dibujo de cada categoría, con la chica del logo. Las que aún no tienen
-// dibujo propio usan el logo. Desde Admin → Carta se cambia por otra imagen.
+// Dibujo de cada categoría, con la chica del logo (hechos en Google Flow).
+// Una categoría nueva sin dibujo usa el logo. Desde Admin → Carta se cambia por otra imagen.
 export const CATEGORY_ART: Record<string, string> = {
-  "Cafés": "/carta-cat-cafes.png",
+  "Desayunos": "/carta-cat-desayunos.png",
+  "Sánduches": "/carta-cat-sanduches.png",
   "Clásicos": "/carta-cat-clasicos.png",
   "Para Compartir": "/carta-cat-para-compartir.png",
+  "Tablitas": "/carta-cat-tablitas.png",
+  "Ensaladas": "/carta-cat-ensaladas.png",
+  "Cafés": "/carta-cat-cafes.png",
+  "Bebidas": "/carta-cat-bebidas.png",
+  "Postres": "/carta-cat-postres.png",
 };
 export const LOGO_ART = "/menu-figura.png";
 
