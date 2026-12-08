@@ -194,6 +194,9 @@ function downloadCSV(filename: string, rows: (string|number)[][]) {
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+// El QR de la carta queda oculto en el mapa de meseros hasta que el local lo apruebe.
+// Para mostrarlo: true.
+const SHOW_MENU_QR = false;
 const MESAS = ["Mesa 0","Mesa 1","Mesa 2","Mesa 3","Mesa 4","Mesa 5","Mesa 6","Mesa 7","Mesa 8","Mesa 9","Para llevar","Delivery"];
 const CAT_ORDER = ["Sánduches","Desayunos","Clásicos","Ensaladas","Tablitas","Para Compartir","Bebidas","Cafés","Postres"];
 const BAR_CATEGORIES = ["Bebidas", "Cafés", "Postres"];
@@ -2436,7 +2439,7 @@ export default function App() {
               </p>
             </div>
             <div style={{display:"flex",gap:8}}>
-              <button onClick={()=>{haptic();setShowMenuQr(true);}} aria-label="Mostrar QR del menú" style={{...btn(DARK,"#F3E6D3"),height:44,padding:"0 14px",fontSize:14,gap:6}}><IconQr size={18}/><span className="hide-xs">QR menú</span></button>
+{SHOW_MENU_QR && <button onClick={()=>{haptic();setShowMenuQr(true);}} aria-label="Mostrar QR del menú" style={{...btn(DARK,"#F3E6D3"),height:44,padding:"0 14px",fontSize:14,gap:6}}><IconQr size={18}/><span className="hide-xs">QR menú</span></button>}
               <button onClick={()=>{haptic();loadWaiterOrders();toast("Mesas actualizadas","info");}} aria-label="Actualizar mesas" style={{...btn(CREAM2,DARK),height:44,padding:"0 14px",fontSize:14,gap:6}}><IconRefresh size={17}/><span className="hide-xs">Actualizar</span></button>
             </div>
           </div>
