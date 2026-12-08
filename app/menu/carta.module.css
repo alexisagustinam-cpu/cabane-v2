@@ -317,7 +317,6 @@
 /* ── Pedidos para llevar ─────────────────────────────── */
 .statusBox { display: grid; justify-items: inherit; gap: 4px; }
 .takeLine { max-width: 34ch; font-weight: 500; font-size: 15px; color: var(--muted); text-wrap: balance; }
-.lastOrderBtn { border: 0; background: none; padding: 0; color: var(--vino) !important; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; justify-self: inherit; }
 
 .cartBar {
   position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
@@ -385,3 +384,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cartBarBtn, .sheet, .sheetBackdrop { animation: none; }
 }
+
+.linkBtn { border: 0; background: none; color: var(--vino) !important; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; justify-self: center; }
+
+a.sendBtn { display: flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; }

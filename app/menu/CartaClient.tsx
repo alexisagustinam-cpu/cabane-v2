@@ -6,7 +6,7 @@ import s from "./carta.module.css";
 import { price, openStatus, ecuadorNow, joinEs, DAY_NAMES, type MenuSection, type MenuItem } from "./menu-data";
 import type { INFO as InfoType } from "./info";
 import { takeawayState, type TakeawaySettings } from "./takeaway";
-import { useCart, AddButton, PedidoBar, PedidoSheet, TakeawayBanner, useLastOrder, LastOrderView } from "./Pedido";
+import { useCart, AddButton, PedidoBar, PedidoSheet, TakeawayBanner } from "./Pedido";
 
 type Info = typeof InfoType;
 
@@ -34,9 +34,6 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
   const { cart, set: setQty, clear, count, total: cartTotal } = useCart(allItems);
   const [sheetOpen, setSheetOpen] = useState(false);
   const closeSheet = useCallback(() => setSheetOpen(false), []);
-  const [lastOrder] = useLastOrder();
-  const [lastOpen, setLastOpen] = useState(false);
-  const closeLast = useCallback(() => setLastOpen(false), []);
   const [take, setTake] = useState<ReturnType<typeof takeawayState> | null>(null);
   useEffect(() => {
     if (!takeaway) return;
@@ -45,7 +42,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
     const t = window.setInterval(tick, 60_000);
     return () => window.clearInterval(t);
   }, [takeaway]);
-  const canOrder = !!takeaway && !!take?.open;
+  const canOrder = !!takeaway && !!info.whatsapp && !!take?.open;
   const [active, setActive] = useState(sections[0]?.slug ?? "");
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
@@ -180,7 +177,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
             <Image src="/menu-marca.png" alt="Cabane Sanduches" width={530} height={200} priority />
           </h1>
           <p className={s.tagline}>Sánduches, desayunos, cafés y postres hechos al momento. {info.city}.</p>
-          {(status || (takeaway && take) || (takeaway && lastOrder)) && (
+          {(status || (takeaway && take)) && (
             <div className={s.statusBox}>
               {status && (
                 <p className={`${s.status} ${status.open ? s.statusOpen : ""}`}>
@@ -188,9 +185,6 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
                 </p>
               )}
               {takeaway && take && <TakeawayBanner state={take} />}
-              {takeaway && lastOrder && (
-                <button type="button" className={s.lastOrderBtn} onClick={() => setLastOpen(true)}>Ver cómo va mi pedido{lastOrder.number ? ` #${lastOrder.number}` : ""}</button>
-              )}
             </div>
           )}
           <div className={s.heroActions}>
@@ -330,7 +324,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
             </ul>
           </section>
         ))}
-        {total > 0 && <p className={s.note}>{takeaway ? "Precios en dólares. Pagas al retirar en el local." : "Precios en dólares. Para pedir, llama al mesero."}</p>}
+        {total > 0 && <p className={s.note}>{takeaway ? "Precios en dólares. Envía tu pedido por WhatsApp y te lo confirmamos." : "Precios en dólares. Para pedir, llama al mesero."}</p>}
       </main>
 
       {/* ── RESEÑAS ─────────────────────────────────────── */}
@@ -405,9 +399,8 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
 
       {canOrder && <PedidoBar count={count} total={cartTotal} onOpen={() => setSheetOpen(true)} />}
       {takeaway && sheetOpen && (
-        <PedidoSheet settings={takeaway} items={allItems} cart={cart} setQty={setQty} clear={clear} total={cartTotal} onClose={closeSheet} />
+        <PedidoSheet settings={takeaway} whatsapp={info.whatsapp!} items={allItems} cart={cart} setQty={setQty} clear={clear} total={cartTotal} onClose={closeSheet} />
       )}
-      {lastOpen && lastOrder && <LastOrderView placed={lastOrder} onClose={closeLast} />}
     </div>
   );
 }

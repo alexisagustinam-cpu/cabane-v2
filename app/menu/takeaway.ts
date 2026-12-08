@@ -94,3 +94,36 @@ export const STATUS_TEXT: Record<string, string> = {
   listo: "¡Listo! Ya puedes pasar a retirarlo.",
   cancelado: "Este pedido fue anulado. Llámanos si es un error.",
 };
+
+// ── Pedido por WhatsApp ──────────────────────────────────────────────
+// El cliente arma el pedido en /llevar y se abre WhatsApp con el mensaje
+// ya escrito. No entra al sistema: lo arma el mesero y confirma el pago.
+export type WaMode = "retiro" | "domicilio";
+export const PAY_OPTIONS = ["Efectivo", "Transferencia", "Tarjeta"] as const;
+export interface WaOrder {
+  lines: { name: string; qty: number; price: number }[];
+  total: number; name: string; mode: WaMode; address: string; when: string; pay: string; note: string;
+}
+const money = (n: number) => `$${n.toFixed(2)}`;
+const tidy = (v: unknown, max: number) => typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
+
+export function whatsappMessage(o: WaOrder): string {
+  const rows = o.lines.map(l => `${l.qty} × ${tidy(l.name, 60)} — ${money(l.price * l.qty)}`);
+  const entrega = o.mode === "domicilio"
+    ? `Envío a domicilio: ${tidy(o.address, 120)}${o.when ? `, para las ${o.when}` : ""}`
+    : `Retiro en el local${o.when ? ` a las ${o.when}` : ""}`;
+  const parts = [
+    "Hola Cabane, quiero hacer este pedido:", "",
+    ...rows, "",
+    `Total: ${money(o.total)}${o.mode === "domicilio" ? " (sin envío)" : ""}`,
+    `Nombre: ${tidy(o.name, 40)}`,
+    entrega,
+    `Pago: ${(PAY_OPTIONS as readonly string[]).includes(o.pay) ? o.pay : "A confirmar"}`,
+  ];
+  const note = tidy(o.note, 200);
+  if (note) parts.push(`Nota: ${note}`);
+  parts.push("", "Pedido hecho desde la carta web.");
+  return parts.join("\n");
+}
+
+export const whatsappUrl = (number: string, text: string) => `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;

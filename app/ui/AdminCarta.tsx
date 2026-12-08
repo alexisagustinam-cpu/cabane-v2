@@ -155,7 +155,7 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
           </div>
           <p style={help}>
             {settings.takeaway_enabled
-              ? "Encendido: el cliente arma su pedido en el enlace de abajo, llega a cocina y barra como \"Para llevar\" y paga al retirar."
+              ? "Encendido: el cliente arma su pedido en el enlace de abajo y lo envía por WhatsApp al local. No entra al sistema: lo arma el mesero y confirma el pago por el chat."
               : "Apagado: el enlace muestra la carta, pero sin poder pedir. Apáguelo cuando estén llenos."}
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>

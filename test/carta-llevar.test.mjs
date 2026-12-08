@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { takeawayState, parseOrder, orderNote } from "../app/menu/takeaway.ts";
+import { takeawayState, parseOrder, orderNote, whatsappMessage, whatsappUrl } from "../app/menu/takeaway.ts";
 
 const S = { takeaway_enabled: true, takeaway_from: "11:00", takeaway_until: "21:00", pickup_minutes: 20 };
 // 2026-12-07 15:00 UTC = 10:00 en Ecuador
@@ -64,4 +64,32 @@ test("Admin has a Carta section with the takeaway switch, dish visibility and im
   assert.match(admin, /Recibir pedidos para llevar desde la carta/);
   assert.match(admin, /menu_visible: visible/);
   assert.match(admin, /\/api\/admin\/carta-foto/);
+});
+
+test("the order is written as a WhatsApp message for the staff", () => {
+  const base = { lines: [{ name: "Campestre", qty: 2, price: 7.5 }, { name: "Cabane Wich", qty: 1, price: 5.75 }], total: 20.75, name: "  Ana ", mode: "retiro", address: "", when: "19:45", pay: "Transferencia", note: "sin\ncebolla" };
+  const msg = whatsappMessage(base);
+  assert.match(msg, /^Hola Cabane, quiero hacer este pedido:/);
+  assert.match(msg, /2 × Campestre — \$15\.00/);
+  assert.match(msg, /1 × Cabane Wich — \$5\.75/);
+  assert.match(msg, /Total: \$20\.75\n/);
+  assert.match(msg, /Nombre: Ana\n/);
+  assert.match(msg, /Retiro en el local a las 19:45/);
+  assert.match(msg, /Pago: Transferencia/);
+  assert.match(msg, /Nota: sin cebolla/);
+  const dom = whatsappMessage({ ...base, mode: "domicilio", address: "Av. Atahualpa 1-23, casa blanca" });
+  assert.match(dom, /Total: \$20\.75 \(sin envío\)/);
+  assert.match(dom, /Envío a domicilio: Av\. Atahualpa 1-23, casa blanca, para las 19:45/);
+  assert.match(whatsappMessage({ ...base, pay: "Bitcoin" }), /Pago: A confirmar/);
+  assert.equal(whatsappUrl("+593 95 885 3197", "hola & más"), "https://wa.me/593958853197?text=hola%20%26%20m%C3%A1s");
+});
+
+test("/llevar sends by WhatsApp and does not write orders to the database", () => {
+  const sheet = readFileSync(new URL("../app/menu/Pedido.tsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/api/carta/pedido/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(sheet, /\/api\/carta\/pedido/);
+  assert.match(sheet, /window\.open\(url/);
+  assert.match(route, /CARTA_PEDIDOS_DIRECTOS !== "1"\) return fail\(.*410\)/);
+  const info = readFileSync(new URL("../app/menu/info.ts", import.meta.url), "utf8");
+  assert.match(info, /whatsapp: "\d{11,13}"/);
 });

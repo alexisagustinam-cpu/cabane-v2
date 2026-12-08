@@ -39,6 +39,8 @@ function db() {
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
 export async function POST(req: Request) {
+  // Cerrada: los pedidos de la carta se envían por WhatsApp. Solo se abre con CARTA_PEDIDOS_DIRECTOS=1.
+  if (process.env.CARTA_PEDIDOS_DIRECTOS !== "1") return fail("Los pedidos se envían por WhatsApp.", 410);
   const body = await req.json().catch(() => null);
   if (body && typeof body === "object" && (body as Record<string, unknown>).website) return Response.json({ ok: true }); // campo trampa para robots
   const parsed = parseOrder(body);
