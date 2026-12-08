@@ -69,13 +69,16 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
   const local = typeof window !== "undefined" && isSafeMode();
   const llevarUrl = typeof window === "undefined" ? "" : local ? PROD_MENU_URL.replace(/\/menu$/, "/llevar") : `${window.location.origin}/llevar`;
 
-  async function saveSettings() {
-    if (!isHHMM(settings.takeaway_from) || !isHHMM(settings.takeaway_until)) { toast("Escribe las horas como 11:00", "error"); return; }
-    if (settings.takeaway_from >= settings.takeaway_until) { toast("La hora de inicio tiene que ser antes del cierre", "error"); return; }
+  // Guarda los ajustes. Si la base no cambia ninguna fila (por ejemplo, el
+  // usuario no es administrador) lo dice, en vez de avisar "Guardado".
+  async function saveSettings(next: TakeawaySettings = settings) {
+    if (!isHHMM(next.takeaway_from) || !isHHMM(next.takeaway_until)) { toast("Escribe las horas como 11:00", "error"); return; }
+    if (next.takeaway_from >= next.takeaway_until) { toast("La hora de inicio tiene que ser antes del cierre", "error"); return; }
     setSaving(true);
-    const { error } = await db.from("menu_settings").update({ ...settings, updated_at: new Date().toISOString() }).eq("id", 1);
+    const { data, error } = await db.from("menu_settings").update({ ...next, updated_at: new Date().toISOString() }).eq("id", 1).select("id");
     setSaving(false);
-    if (error) toast(/menu_settings/.test(error.message) ? "Falta correr la Fase 21 en Supabase" : error.message, "error");
+    if (error) { toast(/menu_settings/.test(error.message) ? "Falta correr la Fase 21 en Supabase" : error.message, "error"); load(); }
+    else if (!local && !(data && data.length)) { toast("No se guardó: entre con un usuario administrador", "error"); load(); }
     else toast(local ? "Modo prueba: no se guardó en la base real" : "Guardado. La carta se actualiza en 1 minuto.", "success");
   }
 
@@ -148,7 +151,7 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <h2 id="carta-llevar" style={h2}>Pedidos para llevar</h2>
             <Switch checked={settings.takeaway_enabled} label="Recibir pedidos para llevar desde la carta"
-              onChange={v => setSettings(s => ({ ...s, takeaway_enabled: v }))} />
+              onChange={v => { const next = { ...settings, takeaway_enabled: v }; setSettings(next); saveSettings(next); }} />
           </div>
           <p style={help}>
             {settings.takeaway_enabled
@@ -167,7 +170,7 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
             <input type="number" min={5} max={180} step={5} style={input} value={settings.pickup_minutes}
               onChange={e => setSettings(s => ({ ...s, pickup_minutes: Math.max(5, Math.min(180, Number(e.target.value) || 20)) }))} />
           </label>
-          <button style={btn(true)} disabled={saving} onClick={saveSettings}>{saving ? "Guardando…" : "Guardar"}</button>
+          <button style={btn(true)} disabled={saving} onClick={() => saveSettings()}>{saving ? "Guardando…" : "Guardar horario"}</button>
 
           <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${CREAM2}` }}>
             <p style={{ ...help, marginBottom: 8 }}>Enlace para Instagram, WhatsApp y Google:</p>
