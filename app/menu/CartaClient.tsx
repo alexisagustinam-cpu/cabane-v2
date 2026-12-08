@@ -180,10 +180,18 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
             <Image src="/menu-marca.png" alt="Cabane Sanduches" width={530} height={200} priority />
           </h1>
           <p className={s.tagline}>Sánduches, desayunos, cafés y postres hechos al momento. {info.city}.</p>
-          {status && (
-            <p className={`${s.status} ${status.open ? s.statusOpen : ""}`}>
-              <span className={s.dot} aria-hidden="true" />{status.text}
-            </p>
+          {(status || (takeaway && take) || (takeaway && lastOrder)) && (
+            <div className={s.statusBox}>
+              {status && (
+                <p className={`${s.status} ${status.open ? s.statusOpen : ""}`}>
+                  <span className={s.dot} aria-hidden="true" />{status.text}
+                </p>
+              )}
+              {takeaway && take && <TakeawayBanner state={take} />}
+              {takeaway && lastOrder && (
+                <button type="button" className={s.lastOrderBtn} onClick={() => setLastOpen(true)}>Ver cómo va mi pedido{lastOrder.number ? ` #${lastOrder.number}` : ""}</button>
+              )}
+            </div>
           )}
           <div className={s.heroActions}>
             <a href="#carta" className={s.btnPrimary} onClick={e => { e.preventDefault(); if (sections[0]) goTo(sections[0].slug); }}>{canOrder ? "Armar mi pedido" : "Ver la carta"}</a>
@@ -193,12 +201,6 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
           </div>
         </div>
       </header>
-      {takeaway && take && <TakeawayBanner state={take} />}
-      {takeaway && lastOrder && (
-        <p className={s.lastOrder}>
-          <button type="button" onClick={() => setLastOpen(true)}>Ver cómo va mi pedido{lastOrder.number ? ` #${lastOrder.number}` : ""}</button>
-        </p>
-      )}
 
       {/* ── VITRINA: una tarjeta por categoría ──────────── */}
       {tileSections.length > 0 && (

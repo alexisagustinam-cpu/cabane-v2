@@ -61,9 +61,8 @@ export type Placed = { ref: string; number: number; pickup: string; total: numbe
 
 export function TakeawayBanner({ state }: { state: ReturnType<typeof takeawayState> }) {
   return (
-    <p className={`${s.takeBanner} ${state.open ? s.takeBannerOpen : ""}`} role="status">
-      <span className={s.dot} aria-hidden="true" />
-      {state.open ? `Pide aquí y pasa a retirar. Lo más pronto: ${state.slots[0]}. Pagas al retirar.` : state.text}
+    <p className={s.takeLine} role="status">
+      {state.open ? `Para llevar: pide aquí y retira desde las ${state.slots[0]}. Pagas al retirar.` : state.text}
     </p>
   );
 }
