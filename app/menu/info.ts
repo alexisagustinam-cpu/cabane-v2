@@ -17,7 +17,7 @@ export const INFO: {
   reviews: Review[];
 } = {
   city: "Ibarra, Ecuador",
-  address: null,
+  address: "Sánchez y Cifuentes y José Miguel Leoro", // esquina, según el pin de Google Maps (código 8VRH+C8). Confirmar en el local
   mapsUrl: "https://www.google.com/maps/place/Cabane+sandwiches/@0.3410326,-78.1217045,17z/data=!4m6!3m5!1s0x8e2a3df2029c3fbb:0x7ff064147d4aa637!8m2!3d0.3410326!4d-78.1217045",
   // Copiado de la ficha de Google Maps el 2026-12-07. Si cambia allá, cambiarlo aquí.
   hours: {
