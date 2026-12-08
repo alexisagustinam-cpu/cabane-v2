@@ -29,7 +29,7 @@ export const INFO: {
     6: [["08:30", "12:00"], ["16:30", "22:30"]],
     0: [["09:00", "13:00"], ["16:30", "21:00"]],
   },
-  whatsapp: "593958853197", // número de la ficha de Google (095 885 3197). CONFIRMAR que es el WhatsApp de pedidos
+  whatsapp: null, // los pedidos usan el WhatsApp que se pone en Admin → Carta
   instagram: "https://www.instagram.com/cabanesandwiches.ec/",
   tiktok: null,
   googleReviewUrl: null,

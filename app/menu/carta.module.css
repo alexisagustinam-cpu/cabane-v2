@@ -158,7 +158,7 @@
 @keyframes bob { 0% { translate: 0 0; rotate: -2deg; } 100% { translate: 0 -2px; rotate: 2deg; } }
 
 /* ── Carta ───────────────────────────────────────────── */
-.menu { max-width: 1040px; margin: 0 auto; padding: 18px 16px 10px; display: grid; gap: 34px; }
+.menu { max-width: 1040px; margin: 0 auto; padding: 18px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; }
 .searchNote { padding: 6px 6px 0; font-size: 17px; font-weight: 600; color: var(--muted); }
 
 .category { scroll-margin-top: 110px; }
@@ -182,6 +182,13 @@
 .catBand h2 { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 7vw, 46px); line-height: 1; letter-spacing: -0.01em; }
 .catBand > span:last-child { font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .catBandArt { position: relative; width: 76px; height: 76px; }
+/* Teléfonos angostos (320–380 px): el conteo baja debajo del título en vez de salirse. */
+@media (max-width: 380px) {
+  .catBand { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
+  .catBand > span:last-child { grid-column: 2; }
+  .catBand h2 { overflow-wrap: anywhere; }
+  .catBandArt { grid-row: span 2; width: 64px; height: 64px; }
+}
 .catPlain { display: grid; gap: 2px; padding: 0 6px 12px; color: var(--vino); }
 .catPlain span { font-size: 15px; font-weight: 600; color: var(--muted); }
 
@@ -200,7 +207,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .itemLine { display: flex; align-items: baseline; gap: 10px; }
-.itemName { font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.15; color: var(--ink); min-width: 0; }
+.itemName { overflow-wrap: anywhere; font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.15; color: var(--ink); min-width: 0; }
 .leader { flex: 1; min-width: 16px; border-bottom: 2px dotted rgba(122, 42, 62, .35); transform: translateY(-5px); }
 .price { font-weight: 700; font-size: 19px; color: var(--vino); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .more {
@@ -291,10 +298,10 @@
 }
 
 /* ── Plato con foto y botón de pedir ─────────────────── */
-.item { display: grid; grid-template-columns: 1fr; align-items: start; column-gap: 12px; }
-.itemWithPhoto { grid-template-columns: 72px 1fr; }
-.itemOrder { grid-template-columns: 1fr auto; }
-.itemWithPhoto.itemOrder { grid-template-columns: 72px 1fr auto; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; column-gap: 12px; }
+.itemWithPhoto { grid-template-columns: 72px minmax(0, 1fr); }
+.itemOrder { grid-template-columns: minmax(0, 1fr) auto; }
+.itemWithPhoto.itemOrder { grid-template-columns: 72px minmax(0, 1fr) auto; }
 .itemMain { min-width: 0; }
 .itemPhoto { position: relative; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; background: #EADBC5; }
 .addBtn {

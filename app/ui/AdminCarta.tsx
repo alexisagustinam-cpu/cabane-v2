@@ -8,7 +8,7 @@ import { Switch } from "./Switch";
 import { toast } from "./Toaster";
 import { isSafeMode } from "./safe-mode";
 import { CATEGORY_ART, LOGO_ART, displayName } from "../menu/menu-data";
-import { DEFAULT_TAKEAWAY, isHHMM, type TakeawaySettings } from "../menu/takeaway";
+import { DEFAULT_TAKEAWAY, isHHMM, PAY_OPTIONS, payMethods, normalizeWhatsapp, type TakeawaySettings } from "../menu/takeaway";
 import { PROD_MENU_URL } from "./MenuQr";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,6 +44,7 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
   const [cats, setCats] = useState<Category[]>([]);
   const [settings, setSettings] = useState<TakeawaySettings>(DEFAULT_TAKEAWAY);
   const [missingPhase, setMissingPhase] = useState(false);
+  const [hasWebCols, setHasWebCols] = useState(true); // Fase 22 corrida (web_payments / web_whatsapp)
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
@@ -61,7 +62,7 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
     setProducts((p || []) as Product[]);
     setCats((c || []) as Category[]);
     setMissingPhase(!!p?.length && !("menu_visible" in p[0]) || !!s.error);
-    if (s.data) setSettings({ ...DEFAULT_TAKEAWAY, ...s.data });
+    if (s.data) { setSettings({ ...DEFAULT_TAKEAWAY, ...s.data }); setHasWebCols("web_payments" in s.data); }
     setLoading(false);
   }, [db]);
   useEffect(() => { load(); }, [load]);
@@ -74,12 +75,18 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
   async function saveSettings(next: TakeawaySettings = settings) {
     if (!isHHMM(next.takeaway_from) || !isHHMM(next.takeaway_until)) { toast("Escribe las horas como 11:00", "error"); return; }
     if (next.takeaway_from >= next.takeaway_until) { toast("La hora de inicio tiene que ser antes del cierre", "error"); return; }
+    const wa = String(next.web_whatsapp || "").trim() ? normalizeWhatsapp(next.web_whatsapp) : null;
+    if (String(next.web_whatsapp || "").trim() && !wa) { toast("El WhatsApp no parece un número. Ej.: 0991234567", "error"); return; }
+    const pays = payMethods(next).join(",");
+    // Sin la Fase 22 en la base, esas dos columnas no existen: no se envían.
+    const { web_payments: _p, web_whatsapp: _w, ...base } = next; void _p; void _w;
+    const payload = { ...base, ...(hasWebCols ? { web_payments: pays, web_whatsapp: wa } : {}), updated_at: new Date().toISOString() };
     setSaving(true);
-    const { data, error } = await db.from("menu_settings").update({ ...next, updated_at: new Date().toISOString() }).eq("id", 1).select("id");
+    const { data, error } = await db.from("menu_settings").update(payload).eq("id", 1).select("id");
     setSaving(false);
-    if (error) { toast(/menu_settings/.test(error.message) ? "Falta correr la Fase 21 en Supabase" : error.message, "error"); load(); }
+    if (error) { toast(/menu_settings|web_/.test(error.message) ? "Falta correr el SQL en Supabase" : error.message, "error"); load(); }
     else if (!local && !(data && data.length)) { toast("No se guardó: entre con un usuario administrador", "error"); load(); }
-    else toast(local ? "Modo prueba: no se guardó en la base real" : "Guardado. La carta se actualiza en 1 minuto.", "success");
+    else { if (hasWebCols) setSettings(x => ({ ...x, web_payments: pays, web_whatsapp: wa })); toast(local ? "Modo prueba: no se guardó en la base real" : "Guardado. La carta se actualiza en 1 minuto.", "success"); }
   }
 
   async function setVisible(p: Product, visible: boolean) {
@@ -170,7 +177,40 @@ export function AdminCarta({ db, adminFetch }: { db: DB; adminFetch: AdminFetch 
             <input type="number" min={5} max={180} step={5} style={input} value={settings.pickup_minutes}
               onChange={e => setSettings(s => ({ ...s, pickup_minutes: Math.max(5, Math.min(180, Number(e.target.value) || 20)) }))} />
           </label>
-          <button style={btn(true)} disabled={saving} onClick={() => saveSettings()}>{saving ? "Guardando…" : "Guardar horario"}</button>
+          {hasWebCols ? (
+            <>
+              <label style={{ display: "grid", gap: 4, fontSize: 14, fontWeight: 700, color: DARK, marginBottom: 14 }}>WhatsApp que recibe los pedidos
+                <input type="tel" inputMode="tel" autoComplete="off" style={input} value={settings.web_whatsapp || ""} placeholder="0991234567"
+                  onChange={e => setSettings(x => ({ ...x, web_whatsapp: e.target.value }))} />
+                {settings.takeaway_enabled && !normalizeWhatsapp(settings.web_whatsapp) &&
+                  <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: ALERT_RED }}>Sin este número el cliente ve la carta pero no puede pedir.</span>}
+              </label>
+              <fieldset style={{ border: 0, padding: 0, margin: "0 0 14px" }}>
+                <legend style={{ fontSize: 14, fontWeight: 700, color: DARK, padding: 0, marginBottom: 4 }}>Formas de pago en la web</legend>
+                <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+                  {PAY_OPTIONS.map(o => {
+                    const on = payMethods(settings).includes(o);
+                    return (
+                      <label key={o} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, fontWeight: 700, fontSize: 15, color: DARK }}>
+                        <input type="checkbox" checked={on} style={{ width: 22, height: 22 }} onChange={() => {
+                          const cur = payMethods(settings) as string[];
+                          const nextList = on ? cur.filter(x => x !== o) : PAY_OPTIONS.filter(x => x === o || cur.includes(x));
+                          if (!nextList.length) { toast("Deje al menos una forma de pago", "error"); return; }
+                          setSettings(x => ({ ...x, web_payments: nextList.join(",") }));
+                        }} />{o}
+                      </label>
+                    );
+                  })}
+                </div>
+                <p style={{ ...help, margin: "4px 0 0" }}>Solo transferencia asegura el pago antes de preparar. Si deja una sola, el cliente no elige.</p>
+              </fieldset>
+            </>
+          ) : (
+            <p role="alert" style={{ ...help, color: ALERT_RED, fontWeight: 700 }}>
+              Falta correr <code>supabase/fase22-carta-whatsapp-y-pagos.sql</code> en Supabase para poner el WhatsApp y las formas de pago.
+            </p>
+          )}
+          <button style={btn(true)} disabled={saving} onClick={() => saveSettings()}>{saving ? "Guardando…" : "Guardar cambios"}</button>
 
           <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${CREAM2}` }}>
             <p style={{ ...help, marginBottom: 8 }}>Enlace para Instagram, WhatsApp y Google:</p>

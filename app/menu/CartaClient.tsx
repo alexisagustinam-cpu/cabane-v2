@@ -5,7 +5,7 @@ import Image from "next/image";
 import s from "./carta.module.css";
 import { price, openStatus, ecuadorNow, joinEs, DAY_NAMES, type MenuSection, type MenuItem } from "./menu-data";
 import type { INFO as InfoType } from "./info";
-import { takeawayState, type TakeawaySettings } from "./takeaway";
+import { takeawayState, normalizeWhatsapp, type TakeawaySettings } from "./takeaway";
 import { useCart, AddButton, PedidoBar, PedidoSheet, TakeawayBanner } from "./Pedido";
 
 type Info = typeof InfoType;
@@ -42,7 +42,9 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
     const t = window.setInterval(tick, 60_000);
     return () => window.clearInterval(t);
   }, [takeaway]);
-  const canOrder = !!takeaway && !!info.whatsapp && !!take?.open;
+  // El WhatsApp se cambia en Admin → Carta; sin número no se puede pedir.
+  const orderWhatsapp = normalizeWhatsapp(takeaway?.web_whatsapp) || normalizeWhatsapp(info.whatsapp);
+  const canOrder = !!takeaway && !!orderWhatsapp && !!take?.open;
   const [active, setActive] = useState(sections[0]?.slug ?? "");
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
@@ -399,7 +401,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
 
       {canOrder && <PedidoBar count={count} total={cartTotal} onOpen={() => setSheetOpen(true)} />}
       {takeaway && sheetOpen && (
-        <PedidoSheet settings={takeaway} whatsapp={info.whatsapp!} items={allItems} cart={cart} setQty={setQty} clear={clear} total={cartTotal} onClose={closeSheet} />
+        <PedidoSheet settings={takeaway} whatsapp={orderWhatsapp!} items={allItems} cart={cart} setQty={setQty} clear={clear} total={cartTotal} onClose={closeSheet} />
       )}
     </div>
   );

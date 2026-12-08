@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import s from "./carta.module.css";
 import { price, type MenuItem } from "./menu-data";
-import { takeawayState, whatsappMessage, whatsappUrl, PAY_OPTIONS, type WaMode, type TakeawaySettings } from "./takeaway";
+import { takeawayState, whatsappMessage, whatsappUrl, payMethods, type WaMode, type TakeawaySettings } from "./takeaway";
 
 export type Cart = Record<string, number>;
 const CART_KEY = "cabane-carrito";
@@ -85,7 +85,8 @@ export function PedidoSheet({ settings, whatsapp, items, cart, setQty, clear, to
   const [mode, setMode] = useState<WaMode>("retiro");
   const [address, setAddress] = useState("");
   const [when, setWhen] = useState("");
-  const [pay, setPay] = useState<string>(PAY_OPTIONS[0]);
+  const methods = useMemo(() => payMethods(settings), [settings]);
+  const [pay, setPay] = useState<string>(() => payMethods(settings)[0]);
   const [note, setNote] = useState("");
   const [sentUrl, setSentUrl] = useState("");
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -131,7 +132,7 @@ export function PedidoSheet({ settings, whatsapp, items, cart, setQty, clear, to
           <div className={s.sheetBody}>
             <div className={s.placed}>
               <p className={s.placedStatus} role="status">Abrimos WhatsApp con tu pedido.</p>
-              <p>Toca <strong>Enviar</strong> en WhatsApp. Tu pedido todavía no está confirmado: te respondemos por ahí para confirmarlo y coordinar el pago.</p>
+              <p>Toca <strong>Enviar</strong> en WhatsApp. Tu pedido todavía no está confirmado: te respondemos por ahí para confirmarlo y pasarte los datos de pago.</p>
             </div>
             <a className={s.sendBtn} href={sentUrl} target="_blank" rel="noopener noreferrer">Abrir WhatsApp otra vez</a>
             <button type="button" className={s.linkBtn} onClick={() => { clear(); onClose(); }}>Ya lo envié, vaciar mi pedido</button>
@@ -170,15 +171,21 @@ export function PedidoSheet({ settings, whatsapp, items, cart, setQty, clear, to
                     {state.slots.map((t, i) => <option key={t} value={t}>{i === 0 ? `Lo antes posible (${t})` : t}</option>)}
                   </select>
                 </label>
-                <label className={s.field}>¿Cómo pagas?
-                  <select value={pay} onChange={e => setPay(e.target.value)}>
-                    {PAY_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                </label>
+                {methods.length > 1 ? (
+                  <label className={s.field}>¿Cómo pagas?
+                    <select value={pay} onChange={e => setPay(e.target.value)}>
+                      {methods.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </label>
+                ) : <p className={s.payNote}><strong>Pago por {methods[0].toLowerCase()}.</strong></p>}
                 <label className={s.field}><span>Nota <span className={s.optional}>(opcional)</span></span>
                   <textarea maxLength={200} rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Ej.: sin cebolla" />
                 </label>
-                <p className={s.payNote}>Se abre WhatsApp con tu pedido escrito. Te confirmamos por ahí y coordinamos el pago{mode === "domicilio" ? " y el costo del envío" : ""}.</p>
+                <p className={s.payNote}>
+                  {pay === "Transferencia"
+                    ? `Se abre WhatsApp con tu pedido escrito. Te enviamos los datos para la transferencia${mode === "domicilio" ? " y el costo del envío" : ""}, y lo preparamos cuando confirmes el pago.`
+                    : `Se abre WhatsApp con tu pedido escrito. Te confirmamos por ahí${mode === "domicilio" ? " y te decimos el costo del envío" : ""}.`}
+                </p>
                 <button type="submit" className={s.sendBtn} disabled={!lines.length}>Enviar pedido por WhatsApp · {price(total)}</button>
               </>
             )}
