@@ -122,3 +122,9 @@ test("Admin lets you set the WhatsApp and the web payment methods, and survives 
   assert.match(admin, /fase22-carta-whatsapp-y-pagos\.sql/);
   assert.match(admin, /hasWebCols \? \{ web_payments: pays, web_whatsapp: wa \} : \{\}/);
 });
+
+test("sin WhatsApp configurado la carta no invita a pedir (ni banner ni botones)", () => {
+  const src = readFileSync(new URL("../app/menu/CartaClient.tsx", import.meta.url), "utf8");
+  assert.match(src, /takeaway && take && orderWhatsapp && <TakeawayBanner/);
+  assert.match(src, /const canOrder = !!takeaway && !!orderWhatsapp && !!take\?\.open;/);
+});

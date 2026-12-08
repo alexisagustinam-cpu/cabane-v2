@@ -186,7 +186,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
                   <span className={s.dot} aria-hidden="true" />{status.text}
                 </p>
               )}
-              {takeaway && take && <TakeawayBanner state={take} />}
+              {takeaway && take && orderWhatsapp && <TakeawayBanner state={take} />}
             </div>
           )}
           <div className={s.heroActions}>
