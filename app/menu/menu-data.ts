@@ -16,7 +16,11 @@ export interface RawProduct {
 export interface RawCategory { name: string; sort?: number | null; menu_image?: string | null }
 export interface RecipeLine { product_id: string; ingredient_id: string }
 export interface Ingredient { id: string; name: string }
-export interface MenuItem { id: string; name: string; price: number; description: string | null; ingredients: string[]; image: string | null }
+export interface MenuItem {
+  id: string; name: string; price: number; description: string | null; ingredients: string[]; image: string | null;
+  sampleImage?: boolean;  // foto referencial (IA), no la real del local
+  recommended?: boolean;  // marcado con la chica en la carta oficial
+}
 export interface MenuSection { name: string; slug: string; image: string; items: MenuItem[] }
 
 // Orden de respaldo cuando no se puede leer la tabla categories.

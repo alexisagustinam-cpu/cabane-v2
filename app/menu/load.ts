@@ -4,6 +4,7 @@
 // aunque la Fase 21 todavía no esté corrida (columnas nuevas ausentes).
 import { createClient } from "@supabase/supabase-js";
 import { buildMenu, type RawProduct, type RawCategory, type RecipeLine, type Ingredient, type MenuSection } from "./menu-data";
+import { withDishExtras } from "./dishes";
 import { DEFAULT_TAKEAWAY, settingsFrom, type TakeawaySettings } from "./takeaway";
 
 export async function loadCarta(): Promise<{ sections: MenuSection[]; takeaway: TakeawaySettings }> {
@@ -19,7 +20,7 @@ export async function loadCarta(): Promise<{ sections: MenuSection[]; takeaway: 
     db.from("menu_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
   return {
-    sections: buildMenu((products || []) as RawProduct[], (cats || []) as RawCategory[], (recipes || []) as RecipeLine[], (ingredients || []) as Ingredient[]),
+    sections: withDishExtras(buildMenu((products || []) as RawProduct[], (cats || []) as RawCategory[], (recipes || []) as RecipeLine[], (ingredients || []) as Ingredient[])),
     takeaway: settingsFrom(settings as Partial<TakeawaySettings> | null, process.env),
   };
 }

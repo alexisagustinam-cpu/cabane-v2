@@ -126,7 +126,7 @@
   background: transparent; color: var(--vino) !important;
 }
 .iconBtn:hover { background: rgba(122, 42, 62, .08); }
-.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 4px; flex: 1; }
+.chips { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 4px; flex: 1; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   flex: none; height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
@@ -135,7 +135,13 @@
   transition: background-color .2s ease, color .2s ease;
 }
 .chip:hover { color: var(--vino) !important; }
-.chipActive { background: var(--vino); color: #F7EBDD !important; }
+.chip { position: relative; z-index: 1; }
+.chipActive { color: #F7EBDD !important; }
+.chipPill {
+  position: absolute; left: 0; top: 2px; height: 40px; border-radius: 999px; background: var(--vino);
+  transition: transform .38s cubic-bezier(.3, .8, .25, 1), width .38s cubic-bezier(.3, .8, .25, 1);
+  pointer-events: none;
+}
 .chipActive:hover { color: #F7EBDD !important; }
 
 .searchIcon { display: inline-flex; color: var(--vino); padding-left: 10px; }
@@ -299,11 +305,8 @@
 
 /* ── Plato con foto y botón de pedir ─────────────────── */
 .item { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; column-gap: 12px; }
-.itemWithPhoto { grid-template-columns: 72px minmax(0, 1fr); }
 .itemOrder { grid-template-columns: minmax(0, 1fr) auto; }
-.itemWithPhoto.itemOrder { grid-template-columns: 72px minmax(0, 1fr) auto; }
 .itemMain { min-width: 0; }
-.itemPhoto { position: relative; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; background: #EADBC5; }
 .addBtn {
   width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--vino); background: transparent;
   color: var(--vino) !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -395,3 +398,89 @@
 .linkBtn { border: 0; background: none; color: var(--vino) !important; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; justify-self: center; }
 
 a.sendBtn { display: flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; }
+
+/* ── Foto del plato ──────────────────────────────────── */
+.recMark { display: inline-block; width: auto; height: 22px; margin-left: 6px; vertical-align: -3px; }
+.more svg:first-child:not(.chev) { margin-right: 1px; }
+.dishPhoto {
+  position: relative; display: block; width: 100%; max-width: 560px; aspect-ratio: 4 / 3; margin-top: 10px;
+  border: 0; padding: 0; border-radius: 16px; overflow: hidden; cursor: zoom-in; background: #2B1A1E;
+  box-shadow: 0 0 0 1.5px rgba(122, 42, 62, .25), 0 10px 24px -14px rgba(43, 26, 30, .6);
+  -webkit-tap-highlight-color: transparent;
+}
+.dishImg { object-fit: cover; }
+.panelOpen .dishImg { animation: photoIn .55s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes photoIn { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+.photoNote {
+  position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px;
+  background: rgba(43, 26, 30, .62); color: #F5EDE1; font-size: 12px; font-weight: 600; letter-spacing: .01em;
+}
+.photoZoom {
+  position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: rgba(245, 237, 225, .9); color: var(--vino);
+}
+
+/* ── Recomendados de la casa ─────────────────────────── */
+.featured { max-width: 1040px; margin: 0 auto; padding: 4px 0 26px; }
+.featured .sectionTitle { padding: 0 22px 14px; }
+.featuredRow {
+  display: grid; grid-auto-flow: column; grid-auto-columns: min(62vw, 250px); gap: 12px;
+  overflow-x: auto; padding: 0 22px 6px; scroll-snap-type: x mandatory; scroll-padding: 0 22px; scrollbar-width: none;
+}
+.featuredRow::-webkit-scrollbar { display: none; }
+.featCard {
+  position: relative; aspect-ratio: 4 / 5; border: 0; padding: 0; border-radius: 20px; overflow: hidden;
+  background: #2B1A1E; cursor: pointer; scroll-snap-align: start; text-align: left;
+  box-shadow: 0 0 0 1.5px rgba(122, 42, 62, .3);
+  transition: transform .25s ease;
+}
+.featCard:active { transform: scale(.98); }
+.featImg { object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.featCard:hover .featImg { transform: scale(1.05); }
+.featCard::after {
+  content: ""; position: absolute; inset: 45% 0 0; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(30, 12, 18, .88));
+}
+.featMark {
+  position: absolute; z-index: 1; top: 10px; left: 10px; width: 38px; height: 38px; padding: 4px; object-fit: contain;
+  border-radius: 50%; background: rgba(245, 237, 225, .92);
+}
+.featText { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 12px; display: grid; gap: 2px; color: #F5EDE1; }
+.featText strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.1; }
+.featText span { font-weight: 700; font-size: 17px; color: #E9C98F; }
+.featNote { padding: 8px 22px 0; font-size: 13px; color: var(--muted); }
+
+/* ── Foto en grande ──────────────────────────────────── */
+.zoom {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+  background: rgba(30, 12, 18, .78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: zoomFade .25s ease both;
+}
+.zoomCard {
+  width: min(100%, 640px); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 22px;
+  background: var(--paper); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6);
+  animation: zoomIn .38s cubic-bezier(.2, .8, .2, 1) both;
+}
+.zoomPhoto { position: relative; aspect-ratio: 4 / 3; background: #2B1A1E; }
+.zoomClose {
+  position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; background: rgba(245, 237, 225, .94); color: var(--vino) !important;
+}
+.zoomBody { padding: 16px 18px 20px; display: grid; gap: 10px; color: var(--ink); font-size: 16px; }
+.zoomHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.zoomHead h3 { font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
+.zoomBody strong { color: var(--vino); }
+.zoomAdd { display: flex; justify-content: flex-end; }
+@keyframes zoomFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zoomIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* ── Entrada de los platos al recorrer la carta ──────── */
+.category .item { transition: opacity .5s ease, transform .5s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i, 0) * 45ms); }
+.waiting .item { opacity: 0; transform: translateY(12px); }
+.category .catBand { transition: opacity .5s ease, transform .5s cubic-bezier(.2, .7, .2, 1); }
+.waiting .catBand { opacity: 0; transform: translateY(8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chipPill, .featImg, .featCard, .category .item, .category .catBand { transition: none; }
+  .panelOpen .dishImg, .zoom, .zoomCard { animation: none; }
+}

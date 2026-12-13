@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import s from "./carta.module.css";
 import { price, openStatus, ecuadorNow, joinEs, DAY_NAMES, type MenuSection, type MenuItem } from "./menu-data";
@@ -12,7 +12,7 @@ type Info = typeof InfoType;
 
 // Todo lo que el cliente puede leer de un plato al abrirlo.
 const detailText = (i: MenuItem) => `${i.description || ""} ${i.ingredients.join(" ")}`;
-const hasDetail = (i: MenuItem) => !!i.description || i.ingredients.length > 0;
+const hasDetail = (i: MenuItem) => !!i.description || i.ingredients.length > 0 || !!i.image;
 
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -25,6 +25,8 @@ const Ico = {
   ig: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".9" fill="currentColor" stroke="none"/></svg>,
   wa: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-1.8-.9-.8.8a4 4 0 0 1-2.2-2.2l.8-.8-.9-1.8L9 9.5Z"/></svg>,
   tt: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.5 2.6 2.4 4.3 5 4.5"/></svg>,
+  eye: <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>,
+  zoom: <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>,
   star: <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7Z"/></svg>,
 };
 
@@ -54,6 +56,15 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
     if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
+  // Una foto se carga recién cuando el cliente abre el plato, y queda cargada.
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (!expanded.size) return;
+    setSeen(prev => { const next = new Set(prev); expanded.forEach(id => next.add(id)); return next.size === prev.size ? prev : next; });
+  }, [expanded]);
+  const [zoomed, setZoomed] = useState<MenuItem | null>(null);
+  const closeZoom = useCallback(() => setZoomed(null), []);
+  const featured = useMemo(() => sections.flatMap(sec => sec.items).filter(i => i.recommended && i.image), [sections]);
   const [status, setStatus] = useState<{ open: boolean; text: string } | null>(null);
   const [today, setToday] = useState<number | null>(null);
 
@@ -110,13 +121,33 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
     return () => io.disconnect();
   }, [sections, visible]);
 
-  // El chip activo se mantiene a la vista dentro de la fila (sin mover la página).
+  // El chip activo se mantiene a la vista dentro de la fila (sin mover la
+  // página) y la píldora vino se desliza hasta él.
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
   useEffect(() => {
     const row = chipsRef.current;
     const chip = row?.querySelector<HTMLElement>(`[data-slug="${active}"]`);
     if (!row || !chip) return;
+    const place = () => setPill({ x: chip.offsetLeft, w: chip.offsetWidth });
+    place();
     row.scrollTo({ left: chip.offsetLeft - row.clientWidth / 2 + chip.offsetWidth / 2, behavior: "smooth" });
-  }, [active]);
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [active, searching]);
+
+  // Los platos de cada categoría entran suave la primera vez que se ven.
+  const [anim, setAnim] = useState(false);
+  const [shown, setShown] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    setAnim(true);
+    const io = new IntersectionObserver(entries => {
+      const ids = entries.filter(e => e.isIntersecting).map(e => e.target.id);
+      if (ids.length) setShown(prev => { const next = new Set(prev); ids.forEach(id => next.add(id)); return next; });
+    }, { rootMargin: "0px 0px -12% 0px" });
+    document.querySelectorAll(`.${s.category}`).forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, [visible]);
 
   // La chica del logo camina por la barra según cuánto se ha recorrido la carta.
   useEffect(() => {
@@ -198,6 +229,26 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
         </div>
       </header>
 
+      {/* ── RECOMENDADOS: los que la carta marca con la chica ── */}
+      {featured.length > 0 && (
+        <section className={s.featured} aria-labelledby="recomendados">
+          <h2 id="recomendados" className={s.sectionTitle}>Recomendados de la casa</h2>
+          <div className={s.featuredRow}>
+            {featured.map(item => (
+              <button key={item.id} type="button" className={s.featCard} onClick={() => setZoomed(item)}>
+                <Image src={item.image!} alt="" fill sizes="(max-width: 760px) 62vw, 260px" className={s.featImg} />
+                <img src="/menu-figura.png" alt="" className={s.featMark} />
+                <span className={s.featText}>
+                  <strong>{item.name}</strong>
+                  <span>{price(item.price)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {featured.some(i => i.sampleImage) && <p className={s.featNote}>Fotos referenciales.</p>}
+        </section>
+      )}
+
       {/* ── VITRINA: una tarjeta por categoría ──────────── */}
       {tileSections.length > 0 && (
         <section className={s.showcase} aria-label="Categorías">
@@ -232,6 +283,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
             <div className={s.chipRow}>
               <button className={s.iconBtn} onClick={openSearch} aria-label="Buscar en la carta">{Ico.search}</button>
               <nav ref={chipsRef} className={s.chips} aria-label="Ir a una categoría">
+                {pill && <span className={s.chipPill} style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden="true" />}
                 {sections.map(sec => (
                   <button key={sec.slug} data-slug={sec.slug} onClick={() => goTo(sec.slug)}
                     className={`${s.chip} ${active === sec.slug ? s.chipActive : ""}`} aria-current={active === sec.slug ? "true" : undefined}>
@@ -259,7 +311,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
         {!total && <p className={s.searchNote}>La carta se está actualizando. Pídela al mesero mientras tanto.</p>}
 
         {visible.map(sec => (
-          <section key={sec.slug} id={`cat-${sec.slug}`} className={s.category}>
+          <section key={sec.slug} id={`cat-${sec.slug}`} className={`${s.category} ${anim && !shown.has(`cat-${sec.slug}`) ? s.waiting : ""}`}>
             {sec.slug !== "extras" ? (
               <div className={s.catBand}>
                 <span className={s.catBandArt}>
@@ -276,18 +328,16 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
             )}
 
             <ul className={`${s.items} ${sec.slug === "extras" ? s.itemsCompact : ""}`}>
-              {sec.items.map(item => (
-                <li key={item.id} className={`${s.item} ${item.image ? s.itemWithPhoto : ""} ${canOrder ? s.itemOrder : ""}`}>
-                  {item.image && (
-                    <span className={s.itemPhoto}>
-                      <Image src={item.image} alt="" fill sizes="72px" className={s.catImg} />
-                    </span>
-                  )}
+              {sec.items.map((item, idx) => (
+                <li key={item.id} className={`${s.item} ${canOrder ? s.itemOrder : ""}`} style={{ "--i": Math.min(idx, 8) } as CSSProperties}>
                   <div className={s.itemMain}>
                   {(() => {
                     const line = (
                       <span className={s.itemLine}>
-                        <span className={s.itemName}>{item.name}</span>
+                        <span className={s.itemName}>
+                          {item.name}
+                          {item.recommended && <img src="/menu-figura.png" alt="Recomendado de la casa" title="Recomendado de la casa" className={s.recMark} />}
+                        </span>
                         <span className={s.leader} aria-hidden="true" />
                         <span className={s.price}>{price(item.price)}</span>
                       </span>
@@ -301,19 +351,29 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
                           <button type="button" className={s.itemBtn} aria-expanded={open} aria-controls={panelId} onClick={() => toggle(item.id)}>
                             {line}
                             <span className={s.more}>
-                              {open ? "Ocultar" : "Ver qué lleva"}
+                              {item.image && !open && Ico.eye}
+                              {open ? "Ocultar" : item.image ? "Ver plato" : "Ver qué lleva"}
                               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={s.chev}><path d="m6 9 6 6 6-6"/></svg>
                             </span>
                           </button>
                         </h3>
                         <div id={panelId} className={`${s.panel} ${open ? s.panelOpen : ""}`} role="region" aria-label={`Qué lleva ${item.name}`}>
                           <div className={s.panelInner}>
-                            <div className={s.detail}>
-                              {item.description && <p>{item.description}</p>}
-                              {item.ingredients.length > 0 && (
-                                <p><strong>Ingredientes principales:</strong> {joinEs(item.ingredients)}.</p>
-                              )}
-                            </div>
+                            {item.image && (open || seen.has(item.id)) && (
+                              <button type="button" className={s.dishPhoto} onClick={() => setZoomed(item)} aria-label={`Ver la foto de ${item.name} en grande`}>
+                                <Image src={item.image} alt={item.name} fill sizes="(max-width: 760px) 90vw, 560px" className={s.dishImg} />
+                                {item.sampleImage && <span className={s.photoNote}>Foto referencial</span>}
+                                <span className={s.photoZoom} aria-hidden="true">{Ico.zoom}</span>
+                              </button>
+                            )}
+                            {(item.description || item.ingredients.length > 0) && (
+                              <div className={s.detail}>
+                                {item.description && <p>{item.description}</p>}
+                                {!item.description && item.ingredients.length > 0 && (
+                                  <p><strong>Ingredientes principales:</strong> {joinEs(item.ingredients)}.</p>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </>
@@ -399,10 +459,48 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
         </div>
       </footer>
 
+      {zoomed && <DishZoom item={zoomed} onClose={closeZoom}
+        add={canOrder ? <AddButton item={zoomed} qty={cart[zoomed.id] || 0} onSet={n => setQty(zoomed.id, n)} /> : null} />}
       {canOrder && <PedidoBar count={count} total={cartTotal} onOpen={() => setSheetOpen(true)} />}
       {takeaway && sheetOpen && (
         <PedidoSheet settings={takeaway} whatsapp={orderWhatsapp!} items={allItems} cart={cart} setQty={setQty} clear={clear} total={cartTotal} onClose={closeSheet} />
       )}
+    </div>
+  );
+}
+
+// Foto del plato en grande, con lo que lleva. Se cierra con la X, tocando
+// fuera o con Escape; mientras está abierta la página de atrás no se mueve.
+function DishZoom({ item, onClose, add }: { item: MenuItem; onClose: () => void; add: ReactNode }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    const back = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", onKey); back?.focus?.(); };
+  }, [onClose]);
+  return (
+    <div className={s.zoom} role="dialog" aria-modal="true" aria-label={item.name} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={s.zoomCard}>
+        <div className={s.zoomPhoto}>
+          {item.image && <Image src={item.image} alt={item.name} fill sizes="(max-width: 760px) 100vw, 640px" className={s.dishImg} priority />}
+          {item.sampleImage && <span className={s.photoNote}>Foto referencial</span>}
+          <button ref={closeRef} type="button" className={s.zoomClose} onClick={onClose} aria-label="Cerrar">{Ico.close}</button>
+        </div>
+        <div className={s.zoomBody}>
+          <div className={s.zoomHead}>
+            <h3>{item.name}{item.recommended && <img src="/menu-figura.png" alt="Recomendado de la casa" className={s.recMark} />}</h3>
+            <span className={s.price}>{price(item.price)}</span>
+          </div>
+          {item.description
+            ? <p>{item.description}</p>
+            : item.ingredients.length > 0 && <p><strong>Ingredientes principales:</strong> {joinEs(item.ingredients)}.</p>}
+          {add && <div className={s.zoomAdd}>{add}</div>}
+        </div>
+      </div>
     </div>
   );
 }

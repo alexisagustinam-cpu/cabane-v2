@@ -130,3 +130,77 @@ test("a recipe that only repeats the dish name is not shown", () => {
   assert.deepEqual(usefulIngredients("Pollo a la Plancha", ["pollo a la plancha", "lechuga", "tomate"]), ["pollo a la plancha", "lechuga", "tomate"]);
   assert.deepEqual(usefulIngredients("Copa tres leches", ["tres leches", "crema batida"]), ["tres leches", "crema batida"]);
 });
+
+import { statSync } from "node:fs";
+import { DISH_PHOTOS, DISH_TEXT, RECOMMENDED, withDishExtras, dishPhoto, slugOf } from "../app/menu/dishes.ts";
+
+test("every dish photo listed exists, light enough for a phone", () => {
+  for (const slug of DISH_PHOTOS) {
+    const f = new URL(`../public/carta/platos/${slug}.webp`, import.meta.url);
+    assert.ok(existsSync(f), `falta la foto ${slug}.webp`);
+    assert.ok(statSync(f).size < 160_000, `${slug}.webp pesa demasiado`);
+  }
+  assert.equal(dishPhoto("Sánduche de pernil"), "/carta/platos/sanduche-de-pernil.webp");
+  assert.equal(dishPhoto("Agua con Gas"), null);
+});
+
+test("the photo uploaded in Admin wins over the sample one; the sample says it is referential", () => {
+  const [sec] = withDishExtras([{ items: [
+    { name: "El de la Casa", description: null, image: null },
+    { name: "Chori", description: null, image: "https://x.supabase.co/storage/v1/object/public/carta/real.jpg" },
+    { name: "Agua con Gas", description: null, image: null },
+  ] }]);
+  assert.equal(sec.items[0].image, "/carta/platos/el-de-la-casa.webp");
+  assert.equal(sec.items[0].sampleImage, true);
+  assert.equal(sec.items[1].image, "https://x.supabase.co/storage/v1/object/public/carta/real.jpg");
+  assert.equal(sec.items[1].sampleImage, false);
+  assert.equal(sec.items[2].image, null);
+  assert.equal(sec.items[2].sampleImage, false);
+});
+
+test("descriptions come from the official menu, unless Admin wrote one", () => {
+  const [sec] = withDishExtras([{ items: [
+    { name: "El de la Casa", description: null, image: null },
+    { name: "Chori", description: "Lo que escribió el local.", image: null },
+    { name: "Campestre", description: null, image: null },
+  ] }]);
+  assert.match(sec.items[0].description, /queso crema.*aguacate.*salsa de la casa/);
+  assert.equal(sec.items[1].description, "Lo que escribió el local.");
+  assert.match(sec.items[2].description, /Incluye café y jugo\.$/);
+  for (const [slug, t] of Object.entries(DISH_TEXT)) {
+    assert.match(t, /^[A-ZÁÉÍÓÚ0-9].*\.$/, `${slug}: debe empezar en mayúscula y terminar en punto`);
+    assert.doesNotMatch(t, /  |chesscake|Mas porcion|acompañas/i, `${slug}: error de escritura`);
+  }
+});
+
+test("the house recommendations are the ones the official menu marks, and all have a photo", () => {
+  assert.deepEqual(RECOMMENDED, ["el-de-la-casa", "wuela-meet", "pollo-crujiente", "mixta", "cheesecake-de-avellana-y-ferrero-rocher", "cheesecake-de-nutella-y-kinder"]);
+  for (const slug of RECOMMENDED) assert.ok(DISH_PHOTOS.has(slug), `${slug} sin foto`);
+  const [sec] = withDishExtras([{ items: [{ name: "Wuela-Meet", description: null, image: null }, { name: "Chori", description: null, image: null }] }]);
+  assert.equal(sec.items[0].recommended, true);
+  assert.equal(sec.items[1].recommended, false);
+  assert.equal(slugOf("Cheesecake de avellana y Ferrero Rocher"), "cheesecake-de-avellana-y-ferrero-rocher");
+});
+
+test("the table menu (/menu) has no cart; only /llevar can order", () => {
+  const menuPage = readFileSync(new URL("../app/menu/page.tsx", import.meta.url), "utf8");
+  const llevarPage = readFileSync(new URL("../app/llevar/page.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(menuPage, /takeaway=/);
+  assert.match(llevarPage, /takeaway=\{takeaway\}/);
+  assert.match(carta, /const canOrder = !!takeaway && /);
+});
+
+test("a dish with photo opens to show it, and the big view closes with Escape", () => {
+  assert.match(carta, /item\.image \? "Ver plato" : "Ver qué lleva"/);
+  assert.match(carta, /\{item\.sampleImage && <span className=\{s\.photoNote\}>Foto referencial<\/span>\}/);
+  assert.match(carta, /role="dialog" aria-modal="true"/);
+  assert.match(carta, /e\.key === "Escape"/);
+  // con descripción no se repite la lista del inventario (que puede estar incompleta)
+  assert.match(carta, /\{!item\.description && item\.ingredients\.length > 0 && \(/);
+  // la foto se carga recién al abrir el plato
+  assert.match(carta, /item\.image && \(open \|\| seen\.has\(item\.id\)\)/);
+});
+
+test("a dish with photo but no text does not show an empty box", () => {
+  assert.match(carta, /\{\(item\.description \|\| item\.ingredients\.length > 0\) && \(\s*<div className=\{s\.detail\}>/);
+});
