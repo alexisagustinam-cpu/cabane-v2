@@ -1,9 +1,8 @@
 // Fotos y textos de cada plato para la carta.
 //
-// Fotos: hechas con IA (Google Flow) siguiendo la carta oficial de Cabane,
-// todas en la misma "sesión" (mesa de madera, pared vino, luz de vela). Son
-// referenciales: la carta lo dice debajo de cada foto. Cuando el local suba
-// la foto real en Admin → Carta, esa reemplaza a esta sola, sin tocar código.
+// Fotos: de prueba, hechas con IA (Google Flow) a partir de las fotos reales
+// del Instagram de Cabane. La ficha dice "Foto de referencia". Cuando el local
+// suba la foto real en Admin → Carta, esa reemplaza a esta sola, sin tocar código.
 //
 // Textos: la descripción de la carta oficial de Cabane (publicada en su
 // Instagram, sección "Menú"). Si en Admin se escribe "Qué lleva", manda eso.
@@ -12,33 +11,12 @@
 
 export const slugOf = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-// Platos con foto en public/carta/platos/<slug>.webp (la prueba revisa que existan).
-export const DISH_PHOTOS = new Set([
-  // Sánduches
-  "clasico", "cabane-wich", "el-de-la-casa", "wuela-meet", "chori", "pollo-en-salsa", "pollo-a-la-plancha",
-  "pollo-crujiente", "sloppy-joe", "vegetariano", "sanduche-clasico", "sanduche-especial", "sanduche-mixto", "sanduche-de-pernil",
-  // Desayunos
-  "clasico-desayuno", "napolitano", "campestre", "pancakes", "tostada-de-aguacate", "omelette", "tostada-francesa",
-  // Clásicos, ensaladas, tablitas y para compartir
-  "pollo-clasico-cabane", "chori-lomo-cabane", "cabane-salad", "tipo-cesar", "blita-clasica", "blita-cabane",
-  "la-sabrosa", "la-jugosa", "mixta",
-  // Bebidas
-  "batidos", "copa-de-vino-tinto", "cuba-libre", "jamaica", "jugo-natural", "jugos", "latte-baileys", "limonada",
-  "limonada-de-coco", "limonada-de-fresa", "milkshake", "mojito", "te-helado",
-  // Cafés
-  "americano", "aromatica", "cappuccino", "chocolate-caliente", "cinnamon-vanilla-ice-latte", "cinnamon-vanilla-latte",
-  "coco-ice-latte", "coconut-matcha-ice-latte", "colada-morada", "cookies-cream-frappe", "dulce-de-leche-frappe",
-  "dulce-de-leche-ice-latte", "frappe-pumpkin", "frappuccino", "frutos-rojos-ice-latte", "frutos-rojos-matcha-ice-latte",
-  "ice-latte", "kinder-ice-latte", "latte-ferrero-rocher", "manzana-caramel-latte", "matcha-frappe", "matcha-latte",
-  "moca-ice-latte", "mocaccino", "mocafrape", "nutella-cream-coffee", "pistacho-latte", "pumpkin-spice", "tiramisu-ice-latte",
-  // Postres
-  "cheesecake-de-arandanos", "cheesecake-de-avellana-y-ferrero-rocher", "cheesecake-de-nutella-y-kinder", "cheesecake-raffaello",
-  "copa-tiramisu", "copa-tres-leches", "galleta-de-helado", "galleta-sola", "humeda-de-chocolate", "torta-de-zanahoria",
-]);
+// Platos con foto en public/carta/fotos/<slug>.webp (la prueba revisa que existan).
+export const DISH_PHOTOS = new Set(["el-de-la-casa"]);
 
 export const dishPhoto = (name: string): string | null => {
   const slug = slugOf(name);
-  return DISH_PHOTOS.has(slug) ? `/carta/platos/${slug}.webp` : null;
+  return DISH_PHOTOS.has(slug) ? `/carta/fotos/${slug}.webp` : null;
 };
 
 const BREAKFAST = " Incluye café y jugo.";

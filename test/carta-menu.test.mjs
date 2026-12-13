@@ -136,11 +136,11 @@ import { DISH_PHOTOS, DISH_TEXT, RECOMMENDED, withDishExtras, dishPhoto, slugOf 
 
 test("every dish photo listed exists, light enough for a phone", () => {
   for (const slug of DISH_PHOTOS) {
-    const f = new URL(`../public/carta/platos/${slug}.webp`, import.meta.url);
+    const f = new URL(`../public/carta/fotos/${slug}.webp`, import.meta.url);
     assert.ok(existsSync(f), `falta la foto ${slug}.webp`);
     assert.ok(statSync(f).size < 160_000, `${slug}.webp pesa demasiado`);
   }
-  assert.equal(dishPhoto("Sánduche de pernil"), "/carta/platos/sanduche-de-pernil.webp");
+  assert.equal(dishPhoto("El de la Casa"), "/carta/fotos/el-de-la-casa.webp");
   assert.equal(dishPhoto("Agua con Gas"), null);
 });
 
@@ -150,7 +150,7 @@ test("the photo uploaded in Admin wins over the sample one; the sample says it i
     { name: "Chori", description: null, image: "https://x.supabase.co/storage/v1/object/public/carta/real.jpg" },
     { name: "Agua con Gas", description: null, image: null },
   ] }]);
-  assert.equal(sec.items[0].image, "/carta/platos/el-de-la-casa.webp");
+  assert.equal(sec.items[0].image, "/carta/fotos/el-de-la-casa.webp");
   assert.equal(sec.items[0].sampleImage, true);
   assert.equal(sec.items[1].image, "https://x.supabase.co/storage/v1/object/public/carta/real.jpg");
   assert.equal(sec.items[1].sampleImage, false);
@@ -173,9 +173,8 @@ test("descriptions come from the official menu, unless Admin wrote one", () => {
   }
 });
 
-test("the house recommendations are the ones the official menu marks, and all have a photo", () => {
+test("the house recommendations are the ones the official menu marks with the girl", () => {
   assert.deepEqual(RECOMMENDED, ["el-de-la-casa", "wuela-meet", "pollo-crujiente", "mixta", "cheesecake-de-avellana-y-ferrero-rocher", "cheesecake-de-nutella-y-kinder"]);
-  for (const slug of RECOMMENDED) assert.ok(DISH_PHOTOS.has(slug), `${slug} sin foto`);
   const [sec] = withDishExtras([{ items: [{ name: "Wuela-Meet", description: null, image: null }, { name: "Chori", description: null, image: null }] }]);
   assert.equal(sec.items[0].recommended, true);
   assert.equal(sec.items[1].recommended, false);
@@ -190,17 +189,18 @@ test("the table menu (/menu) has no cart; only /llevar can order", () => {
   assert.match(carta, /const canOrder = !!takeaway && /);
 });
 
-test("a dish with photo opens to show it, and the big view closes with Escape", () => {
-  assert.match(carta, /item\.image \? "Ver plato" : "Ver qué lleva"/);
-  assert.match(carta, /\{item\.sampleImage && <span className=\{s\.photoNote\}>Foto referencial<\/span>\}/);
+test("a dish with photo opens its sheet in one tap; the sheet closes by swipe, X, outside tap or Escape", () => {
+  assert.match(carta, /if \(item\.image\) return \(/);
+  assert.match(carta, /aria-haspopup="dialog" onClick=\{\(\) => setFicha\(item\)\}/);
   assert.match(carta, /role="dialog" aria-modal="true"/);
   assert.match(carta, /e\.key === "Escape"/);
-  // con descripción no se repite la lista del inventario (que puede estar incompleta)
-  assert.match(carta, /\{!item\.description && item\.ingredients\.length > 0 && \(/);
-  // la foto se carga recién al abrir el plato
-  assert.match(carta, /item\.image && \(open \|\| seen\.has\(item\.id\)\)/);
+  assert.match(carta, /onTouchEnd=\{onTouchEnd\}/);
+  assert.match(carta, /\{item\.sampleImage && <p className=\{s\.fichaNote\}>Foto de referencia\.<\/p>\}/);
+  // no hay una sección aparte de recomendados que saque al cliente de la carta
+  assert.doesNotMatch(carta, /Recomendados de la casa<\/h2>/);
 });
 
-test("a dish with photo but no text does not show an empty box", () => {
-  assert.match(carta, /\{\(item\.description \|\| item\.ingredients\.length > 0\) && \(\s*<div className=\{s\.detail\}>/);
+test("a dish without photo still opens in place to show what it has", () => {
+  assert.match(carta, /\{open \? "Ocultar" : "Ver qué lleva"\}/);
+  assert.match(carta, /const hasDetail = \(i: MenuItem\) => !!i\.description \|\| i\.ingredients\.length > 0;/);
 });
