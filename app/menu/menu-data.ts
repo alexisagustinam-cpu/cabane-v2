@@ -20,7 +20,7 @@ export interface MenuItem {
   id: string; name: string; price: number; description: string | null; ingredients: string[]; image: string | null;
   sampleImage?: boolean;  // foto referencial (IA), no la real del local
   cutout?: string | null; // el plato recortado sin fondo, para la lista
-  recommended?: boolean;  // marcado con la chica en la carta oficial
+  recommended?: boolean;  // lleva la chica: de los más pedidos (ventas) o, sin ventas, de la carta oficial
 }
 export interface MenuSection { name: string; slug: string; image: string; items: MenuItem[] }
 

@@ -224,7 +224,7 @@
 .itemBtnCut { grid-template-columns: 78px minmax(0, 1fr); column-gap: 12px; align-items: center; }
 .itemBtnCut .itemLine, .itemBtnCut .more { grid-column: 2; }
 .cutout {
-  grid-row: 1 / span 2; width: 78px; height: auto; margin: -4px 0;
+  grid-row: 1 / span 2; width: 78px; height: 62px; object-fit: contain; margin: -4px 0;
   filter: drop-shadow(0 8px 8px rgba(70, 25, 35, .28));
   transition: transform .3s cubic-bezier(.2, .7, .2, 1);
 }
@@ -234,9 +234,9 @@
   .itemBtnCut { grid-template-columns: minmax(0, 1fr) 70px; column-gap: 8px; }
   .itemBtnCut .itemLine { grid-column: 1 / -1; grid-row: 1; }
   .itemBtnCut .more { grid-column: 1; grid-row: 2; align-self: center; }
-  .itemBtnCut .cutout { grid-column: 2; grid-row: 2; width: 70px; margin: -2px 0 -6px; }
+  .itemBtnCut .cutout { grid-column: 2; grid-row: 2; width: 70px; height: 54px; margin: -2px 0 -6px; }
 }
-@media (min-width: 720px) { .itemBtnCut { grid-template-columns: 116px minmax(0, 1fr); } .cutout { width: 116px; } }
+@media (min-width: 720px) { .itemBtnCut { grid-template-columns: 116px minmax(0, 1fr); } .cutout { width: 116px; height: 88px; } }
 .itemBtn:hover .more { text-decoration: underline; text-underline-offset: 3px; }
 .chev { transition: transform .25s ease; }
 .itemBtn[aria-expanded="true"] .chev { transform: rotate(180deg); }

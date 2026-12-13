@@ -18,10 +18,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#DBC9B1" };
 
 export default async function MenuPage() {
-  const { sections } = await loadCarta();
+  const { sections, mark } = await loadCarta();
   return (
     <div className={`${display.variable} ${text.variable}`}>
-      <CartaClient sections={sections} info={INFO} />
+      <CartaClient sections={sections} info={INFO} mark={mark} />
     </div>
   );
 }

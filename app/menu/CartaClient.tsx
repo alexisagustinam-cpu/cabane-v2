@@ -29,7 +29,9 @@ const Ico = {
   star: <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.7l6-.7Z"/></svg>,
 };
 
-export default function CartaClient({ sections, info, takeaway }: { sections: MenuSection[]; info: Info; takeaway?: TakeawaySettings }) {
+export default function CartaClient({ sections, info, takeaway, mark = "casa" }: { sections: MenuSection[]; info: Info; takeaway?: TakeawaySettings; mark?: "popular" | "casa" }) {
+  // La chica del logo marca los más pedidos (ventas reales) o, sin ventas, los recomendados de la carta oficial.
+  const markLabel = mark === "popular" ? "De los más pedidos" : "Recomendado de la casa";
   // Con takeaway (enlace /llevar) la carta tiene carrito; sin él (QR de la mesa), no.
   const allItems = useMemo(() => new Map(sections.flatMap(sec => sec.items.map(i => [i.id, i] as const))), [sections]);
   const { cart, set: setQty, clear, count, total: cartTotal } = useCart(allItems);
@@ -310,7 +312,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
                       <span className={s.itemLine}>
                         <span className={s.itemName}>
                           {item.name}
-                          {item.recommended && <img src="/menu-figura.png" alt="Recomendado de la casa" title="Recomendado de la casa" className={s.recMark} />}
+                          {item.recommended && <img src="/menu-figura.png" alt={markLabel} title={markLabel} className={s.recMark} />}
                         </span>
                         <span className={s.leader} aria-hidden="true" />
                         <span className={s.price}>{price(item.price)}</span>
@@ -437,7 +439,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
         </p>
       </footer>
 
-      {ficha && <DishSheet item={ficha} onClose={closeFicha}
+      {ficha && <DishSheet item={ficha} onClose={closeFicha} markLabel={markLabel}
         add={canOrder ? <AddButton item={ficha} qty={cart[ficha.id] || 0} onSet={n => setQty(ficha.id, n)} /> : null} />}
       {canOrder && <PedidoBar count={count} total={cartTotal} onOpen={() => setSheetOpen(true)} />}
       {takeaway && sheetOpen && (
@@ -450,7 +452,7 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
 // Ficha del plato: sube desde abajo con la foto de borde a borde y, debajo,
 // el plato escrito como en la carta. Se cierra bajándola con el dedo, con la
 // X, tocando fuera o con Escape; mientras está abierta la carta no se mueve.
-function DishSheet({ item, onClose, add }: { item: MenuItem; onClose: () => void; add: ReactNode }) {
+function DishSheet({ item, onClose, add, markLabel }: { item: MenuItem; onClose: () => void; add: ReactNode; markLabel: string }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const [leaving, setLeaving] = useState(false);
@@ -504,7 +506,7 @@ function DishSheet({ item, onClose, add }: { item: MenuItem; onClose: () => void
         </div>
         <div className={s.fichaBody}>
           {item.recommended && (
-            <p className={s.fichaRec}><img src="/menu-figura.png" alt="" /> Recomendado de la casa</p>
+            <p className={s.fichaRec}><img src="/menu-figura.png" alt="" /> {markLabel}</p>
           )}
           <p className={s.itemLine}>
             <span className={s.fichaName}>{item.name}</span>

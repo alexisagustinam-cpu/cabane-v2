@@ -37,6 +37,16 @@ export const dishPhoto = (name: string): string | null => {
 // se ve en la lista junto al nombre. El recorte sale de la misma foto de la ficha.
 export const DISH_CUTOUTS: Record<string, string> = {
   "el-de-la-casa": "el-de-la-casa-v1.webp",
+  "sloppy-joe": "sloppy-joe-v1.webp",
+  "pollo-crujiente": "pollo-crujiente-v1.webp",
+  "clasico-desayuno": "clasico-desayuno-v1.webp",
+  "campestre": "campestre-v1.webp",
+  "tostada-de-aguacate": "tostada-de-aguacate-v1.webp",
+  "pancakes": "pancakes-v1.webp",
+  "napolitano": "napolitano-v1.webp",
+  "blita-cabane": "blita-cabane-v1.webp",
+  "cheesecake-de-avellana-y-ferrero-rocher": "cheesecake-de-avellana-y-ferrero-rocher-v1.webp",
+  "jamaica": "jamaica-v1.webp",
 };
 
 export const dishCutout = (name: string): string | null => {

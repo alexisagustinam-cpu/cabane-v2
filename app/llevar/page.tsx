@@ -19,10 +19,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#DBC9B1" };
 
 export default async function LlevarPage() {
-  const { sections, takeaway } = await loadCarta();
+  const { sections, takeaway, mark } = await loadCarta();
   return (
     <div className={`${display.variable} ${text.variable}`}>
-      <CartaClient sections={sections} info={INFO} takeaway={takeaway} />
+      <CartaClient sections={sections} info={INFO} takeaway={takeaway} mark={mark} />
     </div>
   );
 }
