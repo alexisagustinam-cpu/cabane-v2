@@ -318,7 +318,8 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
                     );
                     if (item.image) return (
                       <h3 className={s.itemHead}>
-                        <button type="button" className={s.itemBtn} aria-haspopup="dialog" onClick={() => setFicha(item)}>
+                        <button type="button" className={`${s.itemBtn} ${item.cutout ? s.itemBtnCut : ""}`} aria-haspopup="dialog" onClick={() => setFicha(item)}>
+                          {item.cutout && <img src={item.cutout} alt="" className={s.cutout} loading="lazy" decoding="async" />}
                           {line}
                           <span className={s.more}>{Ico.eye} Ver plato</span>
                         </button>
@@ -428,6 +429,12 @@ export default function CartaClient({ sections, info, takeaway }: { sections: Me
         <div className={s.footBrand}>
           <Image src="/menu-marca.png" alt="Cabane Sanduches" width={265} height={100} className={s.footWordmark} />
         </div>
+
+        <p className={s.credit}>
+          Carta hecha por{" "}
+          <a href="https://www.automailabs.com" target="_blank" rel="noopener noreferrer">AutomAI Labs</a>
+          <span className={s.creditName}>Agustín Mejías</span>
+        </p>
       </footer>
 
       {ficha && <DishSheet item={ficha} onClose={closeFicha}

@@ -220,6 +220,23 @@
   display: inline-flex; align-items: center; gap: 4px; justify-self: start;
   font-size: 14px; font-weight: 600; color: var(--brass);
 }
+/* Plato recortado que "flota" sobre el papel, a la izquierda del nombre. */
+.itemBtnCut { grid-template-columns: 78px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.itemBtnCut .itemLine, .itemBtnCut .more { grid-column: 2; }
+.cutout {
+  grid-row: 1 / span 2; width: 78px; height: auto; margin: -4px 0;
+  filter: drop-shadow(0 8px 8px rgba(70, 25, 35, .28));
+  transition: transform .3s cubic-bezier(.2, .7, .2, 1);
+}
+.itemBtnCut:hover .cutout { transform: rotate(-3deg) scale(1.05); }
+/* Teléfonos muy angostos: el nombre ocupa todo el ancho y el plato va abajo, a la derecha. */
+@media (max-width: 359px) {
+  .itemBtnCut { grid-template-columns: minmax(0, 1fr) 70px; column-gap: 8px; }
+  .itemBtnCut .itemLine { grid-column: 1 / -1; grid-row: 1; }
+  .itemBtnCut .more { grid-column: 1; grid-row: 2; align-self: center; }
+  .itemBtnCut .cutout { grid-column: 2; grid-row: 2; width: 70px; margin: -2px 0 -6px; }
+}
+@media (min-width: 720px) { .itemBtnCut { grid-template-columns: 116px minmax(0, 1fr); } .cutout { width: 116px; } }
 .itemBtn:hover .more { text-decoration: underline; text-underline-offset: 3px; }
 .chev { transition: transform .25s ease; }
 .itemBtn[aria-expanded="true"] .chev { transform: rotate(180deg); }
@@ -279,6 +296,9 @@
 .social:hover { background: #fff; }
 .footBrand { margin-top: 40px; display: flex; justify-content: center; opacity: .9; }
 .footWordmark { width: 170px; height: auto; }
+.credit { margin-top: 22px; display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 14px; color: var(--muted); }
+.credit a { font-weight: 700; color: var(--vino) !important; text-underline-offset: 3px; padding: 4px 2px; }
+.creditName { font-size: 13px; }
 
 /* ── Pantallas grandes ───────────────────────────────── */
 @media (min-width: 760px) {
@@ -472,6 +492,6 @@ a.sendBtn { display: flex; align-items: center; justify-content: center; text-de
 .waiting .catBand { opacity: 0; transform: translateY(8px); }
 
 @media (prefers-reduced-motion: reduce) {
-  .chipPill, .category .item, .category .catBand, .fichaSheet { transition: none; }
+  .chipPill, .category .item, .category .catBand, .fichaSheet, .cutout { transition: none; }
   .ficha, .fichaSheet, .fichaImg, .fichaBody { animation: none; }
 }

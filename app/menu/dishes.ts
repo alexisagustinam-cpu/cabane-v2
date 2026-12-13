@@ -33,7 +33,18 @@ export const dishPhoto = (name: string): string | null => {
   return file ? `/carta/fotos/${file}` : null;
 };
 
-const BREAKFAST = " Incluye café y jugo.";
+// Plato recortado, sin fondo (WebP transparente en public/carta/recortes), que
+// se ve en la lista junto al nombre. El recorte sale de la misma foto de la ficha.
+export const DISH_CUTOUTS: Record<string, string> = {
+  "el-de-la-casa": "el-de-la-casa-v1.webp",
+};
+
+export const dishCutout = (name: string): string | null => {
+  const file = DISH_CUTOUTS[slugOf(name)];
+  return file ? `/carta/recortes/${file}` : null;
+};
+
+const BREAKFAST =" Incluye café y jugo.";
 
 // Descripciones de la carta oficial, con la ortografía corregida.
 export const DISH_TEXT: Record<string, string> = {
@@ -69,7 +80,7 @@ export const RECOMMENDED = ["el-de-la-casa", "wuela-meet", "pollo-crujiente", "m
 
 // Completa cada plato con su foto, su texto y si es recomendado. Lo que se
 // cargó en Admin (foto real, "Qué lleva") tiene prioridad.
-type Dish = { name: string; description: string | null; image: string | null; sampleImage?: boolean; recommended?: boolean };
+type Dish = { name: string; description: string | null; image: string | null; sampleImage?: boolean; recommended?: boolean; cutout?: string | null };
 export function withDishExtras<S extends { items: Dish[] }>(sections: S[]): S[] {
   return sections.map(sec => ({
     ...sec,
@@ -82,6 +93,8 @@ export function withDishExtras<S extends { items: Dish[] }>(sections: S[]): S[] 
         image: item.image || sample,
         sampleImage: !!sample,
         recommended: RECOMMENDED.includes(slug),
+        // Solo con la foto de prueba: si el local sube su foto real, el recorte ya no le corresponde.
+        cutout: sample ? dishCutout(item.name) : null,
       };
     }),
   }));

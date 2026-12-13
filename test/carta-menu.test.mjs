@@ -132,7 +132,7 @@ test("a recipe that only repeats the dish name is not shown", () => {
 });
 
 import { statSync } from "node:fs";
-import { DISH_PHOTOS, DISH_TEXT, RECOMMENDED, withDishExtras, dishPhoto, slugOf } from "../app/menu/dishes.ts";
+import { DISH_CUTOUTS, DISH_PHOTOS, DISH_TEXT, RECOMMENDED, withDishExtras, dishPhoto, slugOf } from "../app/menu/dishes.ts";
 
 test("every dish photo listed exists, light enough for a phone", () => {
   for (const [slug, file] of Object.entries(DISH_PHOTOS)) {
@@ -156,6 +156,30 @@ test("the photo uploaded in Admin wins over the sample one; the sample says it i
   assert.equal(sec.items[1].sampleImage, false);
   assert.equal(sec.items[2].image, null);
   assert.equal(sec.items[2].sampleImage, false);
+});
+
+test("cutouts exist, are tiny, and only go with the sample photo", () => {
+  for (const [slug, file] of Object.entries(DISH_CUTOUTS)) {
+    const f = new URL(`../public/carta/recortes/${file}`, import.meta.url);
+    assert.ok(existsSync(f), `falta el recorte de ${slug}: ${file}`);
+    assert.ok(statSync(f).size < 60_000, `${file} pesa demasiado`);
+    assert.ok(DISH_PHOTOS[slug], `${slug} tiene recorte pero no foto`);
+  }
+  const [sec] = withDishExtras([{ items: [
+    { name: "El de la Casa", description: null, image: null },
+    { name: "El de la Casa", description: null, image: "https://x.supabase.co/storage/v1/object/public/carta/real.jpg" },
+    { name: "Agua con Gas", description: null, image: null },
+  ] }]);
+  assert.equal(sec.items[0].cutout, "/carta/recortes/el-de-la-casa-v1.webp");
+  assert.equal(sec.items[1].cutout, null);
+  assert.equal(sec.items[2].cutout, null);
+});
+
+test("the menu footer credits AutomAI Labs and Agustín Mejías", () => {
+  const src = readFileSync(new URL("../app/menu/CartaClient.tsx", import.meta.url), "utf8");
+  assert.match(src, /href="https:\/\/www\.automailabs\.com"/);
+  assert.match(src, />AutomAI Labs</);
+  assert.match(src, />Agustín Mejías</);
 });
 
 test("descriptions come from the official menu, unless Admin wrote one", () => {
