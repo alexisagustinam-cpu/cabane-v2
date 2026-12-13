@@ -2,13 +2,17 @@
 // escrita a mano. Por cada categoría se marcan los 2 productos que más se
 // pidieron en los últimos 30 días (pedidos cancelados no cuentan). Un producto
 // necesita al menos MIN_UNITS vendidas para marcarse, así una categoría con
-// pocas ventas no destaca algo que casi nadie pidió.
+// pocas ventas no destaca algo que casi nadie pidió. Las categorías de menos
+// de MIN_ITEMS platos no marcan ninguno.
 //
 // Sin imports: así las pruebas de node lo cargan directo.
 
 export const POPULAR_DAYS = 30;
 export const PER_SECTION = 2;
 export const MIN_UNITS = 5;
+// Una categoría con menos platos que esto no marca ninguno: con 2 o 3 platos,
+// marcar los 2 más pedidos es marcar casi todo y la marca deja de decir algo.
+export const MIN_ITEMS = 4;
 
 export type SaleRow = { product_id: string | null; quantity: number | null };
 
@@ -27,7 +31,7 @@ type Sec = { slug: string; items: { id: string; name: string }[] };
 export function topSellers(sections: Sec[], sales: Map<string, number>, perSection = PER_SECTION, min = MIN_UNITS): Set<string> {
   const top = new Set<string>();
   for (const sec of sections) {
-    if (sec.slug === "extras") continue;
+    if (sec.slug === "extras" || sec.items.length < MIN_ITEMS) continue;
     sec.items
       .map(it => ({ id: it.id, name: it.name, n: sales.get(it.id) || 0 }))
       .filter(x => x.n >= min)
