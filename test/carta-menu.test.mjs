@@ -135,12 +135,12 @@ import { statSync } from "node:fs";
 import { DISH_PHOTOS, DISH_TEXT, RECOMMENDED, withDishExtras, dishPhoto, slugOf } from "../app/menu/dishes.ts";
 
 test("every dish photo listed exists, light enough for a phone", () => {
-  for (const slug of DISH_PHOTOS) {
-    const f = new URL(`../public/carta/fotos/${slug}.webp`, import.meta.url);
-    assert.ok(existsSync(f), `falta la foto ${slug}.webp`);
-    assert.ok(statSync(f).size < 160_000, `${slug}.webp pesa demasiado`);
+  for (const [slug, file] of Object.entries(DISH_PHOTOS)) {
+    const f = new URL(`../public/carta/fotos/${file}`, import.meta.url);
+    assert.ok(existsSync(f), `falta la foto de ${slug}: ${file}`);
+    assert.ok(statSync(f).size < 160_000, `${file} pesa demasiado`);
   }
-  assert.equal(dishPhoto("El de la Casa"), "/carta/fotos/el-de-la-casa.webp");
+  assert.equal(dishPhoto("El de la Casa"), "/carta/fotos/el-de-la-casa-v3.webp");
   assert.equal(dishPhoto("Agua con Gas"), null);
 });
 
@@ -150,7 +150,7 @@ test("the photo uploaded in Admin wins over the sample one; the sample says it i
     { name: "Chori", description: null, image: "https://x.supabase.co/storage/v1/object/public/carta/real.jpg" },
     { name: "Agua con Gas", description: null, image: null },
   ] }]);
-  assert.equal(sec.items[0].image, "/carta/fotos/el-de-la-casa.webp");
+  assert.equal(sec.items[0].image, "/carta/fotos/el-de-la-casa-v3.webp");
   assert.equal(sec.items[0].sampleImage, true);
   assert.equal(sec.items[1].image, "https://x.supabase.co/storage/v1/object/public/carta/real.jpg");
   assert.equal(sec.items[1].sampleImage, false);

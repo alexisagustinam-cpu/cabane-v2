@@ -11,12 +11,16 @@
 
 export const slugOf = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-// Platos con foto en public/carta/fotos/<slug>.webp (la prueba revisa que existan).
-export const DISH_PHOTOS = new Set(["el-de-la-casa"]);
+// Platos con foto: slug → archivo en public/carta/fotos (la prueba revisa que
+// existan). Al cambiar una foto se cambia el nombre del archivo, para que ningún
+// teléfono siga mostrando la anterior guardada.
+export const DISH_PHOTOS: Record<string, string> = {
+  "el-de-la-casa": "el-de-la-casa-v3.webp",
+};
 
 export const dishPhoto = (name: string): string | null => {
-  const slug = slugOf(name);
-  return DISH_PHOTOS.has(slug) ? `/carta/fotos/${slug}.webp` : null;
+  const file = DISH_PHOTOS[slugOf(name)];
+  return file ? `/carta/fotos/${file}` : null;
 };
 
 const BREAKFAST = " Incluye café y jugo.";
