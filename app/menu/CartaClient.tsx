@@ -435,7 +435,9 @@ export default function CartaClient({ sections, info, takeaway, mark = "casa" }:
         <p className={s.credit}>
           Carta hecha por{" "}
           <a href="https://www.automailabs.com" target="_blank" rel="noopener noreferrer">AutomAI Labs</a>
-          <span className={s.creditName}>Agustín Mejías</span>
+          <a href="https://www.instagram.com/agustinmejias_/" target="_blank" rel="noopener noreferrer" className={s.creditIg} aria-label="Instagram de Agustín Mejías (@agustinmejias_)">
+            {Ico.ig} <span className={s.creditName}>Agustín Mejías</span>
+          </a>
         </p>
       </footer>
 

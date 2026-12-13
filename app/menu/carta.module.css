@@ -298,7 +298,10 @@
 .footWordmark { width: 170px; height: auto; }
 .credit { margin-top: 22px; display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 14px; color: var(--muted); }
 .credit a { font-weight: 700; color: var(--vino) !important; text-underline-offset: 3px; padding: 4px 2px; }
-.creditName { font-size: 13px; }
+.credit a.creditIg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--muted) !important; text-decoration: none; padding: 8px 6px; }
+.credit a.creditIg:hover .creditName { text-decoration: underline; text-underline-offset: 3px; }
+.creditIg svg { width: 16px; height: 16px; }
+.creditName { font-size: 14px; }
 
 /* ── Pantallas grandes ───────────────────────────────── */
 @media (min-width: 760px) {

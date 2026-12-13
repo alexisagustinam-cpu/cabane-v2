@@ -180,6 +180,7 @@ test("the menu footer credits AutomAI Labs and Agustín Mejías", () => {
   assert.match(src, /href="https:\/\/www\.automailabs\.com"/);
   assert.match(src, />AutomAI Labs</);
   assert.match(src, />Agustín Mejías</);
+  assert.match(src, /href="https:\/\/www\.instagram\.com\/agustinmejias_\/"/);
 });
 
 test("descriptions come from the official menu, unless Admin wrote one", () => {
